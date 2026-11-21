@@ -25,6 +25,12 @@ struct WeekView: View {
     /// own suggestion, and a suggestion is allowed to be reconsidered when she
     /// changes how many days she is training.
     @State private var mine = false
+    /// The sentence she is typing and what the app made of it. Neither one
+    /// touches `days`: a reading is only an offer until she takes it.
+    @State private var saying = false
+    @State private var sentence = ""
+    @State private var reading: SaidWeek.Reading?
+    @FocusState private var typing: Bool
 
     private let initials = ["S", "M", "T", "W", "T", "F", "S"]
     private let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -88,6 +94,8 @@ struct WeekView: View {
                     .foregroundStyle(.dim)
                     .padding(.top, 18)
 
+                inYourWords.padding(.top, 20)
+
                 workouts.padding(.top, 34)
 
                 Spacer(minLength: 40)
@@ -125,7 +133,118 @@ struct WeekView: View {
             }
             replan()
         }
-        .onChange(of: days) { _, _ in replan() }
+        .onChange(of: days) { _, _ in
+            replan()
+            // a reading was made against the week as it was a moment ago
+            reading = nil
+        }
+        .onChange(of: sentence) { _, _ in reading = nil }
+    }
+
+    // MARK: - the week, said instead of tapped
+
+    /// A way in for somebody who would rather type "free most evenings, not
+    /// Wednesdays" than find seven circles. It stays a quiet line until she
+    /// asks for it, because the circles are still the main answer here.
+    @ViewBuilder private var inYourWords: some View {
+        if !saying {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { saying = true }
+            } label: {
+                Text("Or say it in your own words")
+                    .font(.bodyText)
+                    .foregroundStyle(.brandCyan)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("say-your-week")
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Card {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionLabel(text: "In your own words")
+                        TextField("", text: $sentence,
+                                  prompt: Text("Free most evenings, but not Wednesdays").foregroundStyle(.dim))
+                            .font(.head)
+                            .foregroundStyle(.fg)
+                            .tint(.brandCyan)
+                            .focused($typing)
+                            .submitLabel(.done)
+                            .onSubmit(hear)
+                            .accessibilityLabel("Your week in your own words")
+                            .accessibilityIdentifier("week-sentence")
+                    }
+                }
+                Pill(title: "See the days", variant: .ghost, action: hear)
+                    .disabled(isBlank)
+                    .opacity(isBlank ? 0.5 : 1)
+                    .accessibilityIdentifier("hear-my-week")
+
+                switch reading {
+                case .none:
+                    EmptyView()
+                case .nothing:
+                    Text("I couldn't make a week out of that. Try days, like \"Monday, Wednesday and Friday\", or \"3 days a week, not Wednesdays\". Your week is as it was.")
+                        .font(.bodyText)
+                        .foregroundStyle(.dim)
+                        .accessibilityIdentifier("heard-nothing")
+                case .same:
+                    Text("That is the week you already have.")
+                        .font(.bodyText)
+                        .foregroundStyle(.dim)
+                        .accessibilityIdentifier("heard-same")
+                case .heard(let heard):
+                    Card {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SectionLabel(text: "I heard")
+                            Text(SaidWeek.say(heard.days))
+                                .font(.head)
+                                .foregroundStyle(.fg)
+                                .accessibilityIdentifier("heard-days")
+                            if let detail = SaidWeek.detail(heard) {
+                                Text(detail)
+                                    .font(.bodyText)
+                                    .foregroundStyle(.dim)
+                            }
+                        }
+                    }
+                    Pill(title: "Use these days", variant: .ghost) { use(heard) }
+                        .accessibilityIdentifier("use-heard-days")
+                    Button {
+                        reading = nil
+                    } label: {
+                        Text("Never mind")
+                            .font(.bodyText)
+                            .foregroundStyle(.dim)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("drop-heard-days")
+                }
+            }
+        }
+    }
+
+    private var isBlank: Bool {
+        sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func hear() {
+        typing = false
+        guard !isBlank else { return }
+        reading = SaidWeek.hear(sentence, current: chosen)
+    }
+
+    /// Taking the offer fills the circles and nothing more. Saving is still
+    /// the button at the bottom, so the week she set is only replaced when
+    /// she says so, and the circles are there to adjust what was heard.
+    private func use(_ heard: SaidWeek.Heard) {
+        days = Set(heard.days)
+        withAnimation(.easeOut(duration: 0.2)) { saying = false }
+        sentence = ""
+        reading = nil
     }
 
     // MARK: - what each day actually is
