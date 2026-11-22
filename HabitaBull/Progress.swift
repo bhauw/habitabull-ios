@@ -96,6 +96,17 @@ extension SessionStore {
     /// The open workout is left out of its own history, or the first set you
     /// log would decide what the rest of that same lift should be.
     func nextTarget(of id: String, planningSets planned: Int? = nil) -> Target {
+        plan(of: id, planningSets: planned).target
+    }
+
+    /// Today's plan for one lift: the weight, and what each set opens at.
+    ///
+    /// Two answers from one read of her history. The weight is one number for
+    /// the lift and the counts are one per set, because on a lift the app
+    /// cannot load she is often uneven: 45 seconds, then 30, then 30. Anything
+    /// that builds the sets wants both, and reading the history is the
+    /// expensive half, so it happens once.
+    func plan(of id: String, planningSets planned: Int? = nil) -> (target: Target, counts: [Int]) {
         // the workout she is in is the one to leave out, and not simply the
         // first of today's, nor every unfinished workout the store can still
         // write to: one she walked away from last night is history, not the
@@ -108,8 +119,10 @@ extension SessionStore {
         let past = sessions.filter { $0.id != inHand }.map(\.asTrainingSession)
         let lift = ExerciseLibrary.find(id)
         let shape = onHerBar(lift?.shape ?? liftOfHerOwn, lift)
-        return Progression.next(shape, history: Progression.history(of: id, in: past),
-                                level: level, planned: planned ?? setsLastTime(of: id))
+        let history = Progression.history(of: id, in: past)
+        let sets = planned ?? setsLastTime(of: id)
+        return (Progression.next(shape, history: history, level: level, planned: sets),
+                Progression.counts(shape, history: history, level: level, planned: sets))
     }
 
     /// Her own bar is the floor under a barbell lift.
@@ -136,13 +149,16 @@ extension SessionStore {
 
     /// A lift as it should start today: the rules' numbers, and the number of
     /// sets you actually did last time if you did it before.
+    ///
+    /// Set by set, because they are not always the same number. A plank she
+    /// held for 45, 30 and 30 opens at 45, 30 and 30, and the set count comes
+    /// from the rules rather than being counted here, so the two cannot
+    /// disagree about how long the lift is.
     func planned(_ id: String) -> LoggedExercise {
-        let count = setsLastTime(of: id) ?? nextTarget(of: id).sets
-        let target = nextTarget(of: id, planningSets: count)
+        let plan = plan(of: id)
         return LoggedExercise(
             exerciseId: id,
-            sets: Array(repeating: HabitaBull.LoggedSet(weight: target.weight, reps: target.reps),
-                        count: max(1, count))
+            sets: plan.counts.map { HabitaBull.LoggedSet(weight: plan.target.weight, reps: $0) }
         )
     }
 

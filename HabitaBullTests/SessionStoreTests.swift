@@ -861,6 +861,13 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(run.reps, 20, "a run is planned in minutes")
         XCTAssertEqual(run.sets, 1, "cardio is one block of time, not three")
 
+        // and the sets she gets are the plan, in the same units: the first
+        // time there is nothing of hers to be uneven, so they are all the one
+        // number the level asks for
+        XCTAssertEqual(store.planned("plank").sets.map(\.reps), [30, 30, 30])
+        XCTAssertEqual(store.planned("plank").planLine, "3 × 30 sec")
+        XCTAssertEqual(store.planned("treadmill").sets.map(\.reps), [20])
+
         // and the picker can offer them: it used to be handed a library with
         // both filtered out
         for id in ["plank", "treadmill", "outdoor-run"] {
@@ -886,6 +893,28 @@ final class SessionStoreTests: XCTestCase {
             let note = store.nextTarget(of: id).note.lowercased()
             XCTAssertTrue(note.hasPrefix("same as last time"), note)
         }
+    }
+
+    /// Her own example, 2026-11-21: a plank of 45, 30, 30 comes back as
+    /// 45, 30, 30, not as three sets of her best.
+    ///
+    /// Through the store rather than the rules, because the sets she actually
+    /// gets are built here, and the day before this they were one number
+    /// repeated however uneven her session had been.
+    func testAnUnevenHoldComesBackUnevenSetBySet() {
+        let when = Attendance.date("2026-11-18", Attendance.calendar()) ?? .now
+        let held = [45, 30, 30].map { HabitaBull.LoggedSet(weight: 0, reps: $0, done: true) }
+        givenPastWorkouts([Session(id: UUID().uuidString, date: "2026-11-18", label: "Core",
+                                   exercises: [LoggedExercise(exerciseId: "plank", sets: held)],
+                                   startedAt: when, completedAt: when)])
+
+        let plan = store.planned("plank")
+        XCTAssertEqual(plan.sets.map(\.reps), [45, 30, 30],
+                       "the tired sets were asked for her freshest number")
+        // and Today says so, rather than claiming three sets of 45
+        XCTAssertEqual(plan.planLine, "45 · 30 · 30 sec")
+        XCTAssertEqual(store.nextTarget(of: "plank").reps, 45,
+                       "the one number anything else reads is the set it opens on")
     }
 
     /// And a weaker week lowers it again, which is the whole reason she asked.

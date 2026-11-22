@@ -113,10 +113,21 @@ struct LoggedExercise: Codable, Equatable {
     /// How the day reads on Today: "3 x 8" for reps, which needs no unit, and
     /// "1 x 30 sec" for the ones that do. A number with no unit beside it is
     /// how a plank came to be planned for twelve of nothing.
+    ///
+    /// And every number when a lift with no weight on it is not the same all
+    /// the way through: "45 · 30 · 30 sec". The count is the whole plan there,
+    /// so one number for the lift is a claim about all of it, and "3 × 45"
+    /// over sets of 45, 30 and 30 is the app telling her something untrue
+    /// about her own training. A loaded lift keeps the summary, because its
+    /// plan really is one weight and one rep target repeated.
     var planLine: String {
-        let count = sets.count
-        let first = sets.first?.reps ?? 0
-        return counted == .reps ? "\(count) × \(first)" : "\(count) × \(first) \(unit)"
+        let counts = sets.map(\.reps)
+        // reps need no unit, and never did
+        let said = counted == .reps ? "" : " \(unit)"
+        guard usesWeight || counts.allSatisfy({ $0 == counts.first }) else {
+            return counts.map(String.init).joined(separator: " · ") + said
+        }
+        return "\(sets.count) × \(counts.first ?? 0)\(said)"
     }
 
     /// How a planned lift reads before she starts it: "3 × 8 · 147.5 lb".
