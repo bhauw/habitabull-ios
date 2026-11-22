@@ -85,6 +85,9 @@ extension LiftShape {
 
 public struct Target: Sendable, Equatable {
     public var weight: Double
+    /// What the first set opens at. On a lift that loads, that is the rep
+    /// target for every set of it. On a lift the app cannot load the sets
+    /// after it can be different numbers, and `Progression.counts` has them.
     public var reps: Int
     public var sets: Int
     /// One line to the person about to lift. Shown as written.
@@ -279,7 +282,8 @@ public enum Progression {
         let lastWeight = (lift.assisted ? soFar.min() : soFar.max())
             ?? startingWeight(lift, level: level)
 
-        // A lift the app cannot load keeps the number she last logged.
+        // A lift the app cannot load keeps the numbers she last logged, set
+        // by set.
         //
         // A push-up, a plank and a treadmill have no weight to add, so the
         // only number that could move is the count. The rules used to hold the
@@ -294,16 +298,21 @@ public enum Progression {
         // session of fewer reps lowers the target by exactly as much, which is
         // the only back-off a lift with no weight on it can have.
         //
-        // Her best set of last time, because the target is one number for the
-        // whole lift and the best is the one she knows she has in her.
+        // Her first set of last time, and `counts` below has the rest.
+        //
+        // This used to be her best set, which collapsed the whole lift onto
+        // one number: a plank of 45, 30, 30 came back as three sets of 45,
+        // and the app asked her for her freshest number three times over. The
+        // target she asked for is per set, so this is the number the first set
+        // opens at and nothing more.
         //
         // Cardio also carries its incline, and nothing else. That field holds
         // a percent rather than a load, so resetting it to flat every session
         // is the other wrong answer: she set 5% on Monday and found 0% on
         // Wednesday.
         if lift.increment == 0 {
-            let lastCount = last.map(\.reps).max() ?? targetReps
-            return Target(weight: lift.cardio ? lastWeight : 0, reps: lastCount, sets: setCount,
+            let opens = last.first?.reps ?? targetReps
+            return Target(weight: lift.cardio ? lastWeight : 0, reps: opens, sets: setCount,
                           note: said(lift))
         }
 
@@ -409,6 +418,44 @@ public enum Progression {
                       note: held == lastWeight
                         ? "Same weight. Own it this time."
                         : "Same weight, rounded to \(trim(held)) lb.")
+    }
+
+    /// What every set opens at, set by set.
+    ///
+    /// `next` answers with one count because most lifts have one: eight reps
+    /// is eight reps on every set of a squat, and the weight is what moves.
+    /// A lift the app cannot load is the other case. There the count is the
+    /// whole target, and hers is often uneven: she planks 45 seconds, then 30,
+    /// then 30. Any single number for that lift is the app saying something
+    /// untrue about her own training, her best set most of all, because it
+    /// asks the tired sets for her freshest number.
+    ///
+    /// Lucy's call, 2026-11-21, when she asked why reps cannot stay the same
+    /// until she logs them different: a target never moves on its own, and
+    /// "the same" means the same set by set. 45, 30, 30 opens 45, 30, 30.
+    /// There is no best-set rule and no rule about the number she managed
+    /// every time.
+    ///
+    /// The same arguments as `next`, and the answer always has `next`'s set
+    /// count in it, so a caller can build the sets straight from this.
+    public static func counts(_ lift: LiftShape, history: [[DoneSet]], level: Level,
+                              planned: Int? = nil) -> [Int] {
+        let target = next(lift, history: history, level: level, planned: planned)
+        // Everything that loads asks the same of every set, and so does a
+        // lift she has never done: there is nothing of hers to carry yet, so
+        // the level answers for all of them.
+        guard lift.increment == 0, let last = history.first, let finished = last.last?.reps else {
+            return Array(repeating: target.reps, count: target.sets)
+        }
+        let logged = last.map(\.reps)
+        // A fourth set on a lift she did three of opens at the count she
+        // finished on. That is the last thing she proved she can do, and it is
+        // the only answer that cannot ask her for more than she has already
+        // done: the level's 30 seconds would be a jump over a set she ended on
+        // 20, and her best would be a jump over every set after the first.
+        // Fewer sets today just stop early, because no number has to move to
+        // make three sets fit two.
+        return (0..<target.sets).map { $0 < logged.count ? logged[$0] : finished }
     }
 
     /// "2.5" rather than "2.5000", and "5" rather than "5.0".

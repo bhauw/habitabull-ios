@@ -403,10 +403,8 @@ final class SessionStore {
     // starts from the library's light starting point
     func addLift(_ id: String, sets count: Int) {
         guard let i = openIndex, !sessions[i].exercises.contains(where: { $0.exerciseId == id }) else { return }
-        let planned = max(1, count)
         sessions[i].exercises.append(LoggedExercise(
-            exerciseId: id,
-            sets: Array(repeating: startingSet(for: id, sets: planned), count: planned)))
+            exerciseId: id, sets: startingSets(for: id, sets: max(1, count))))
         save()
     }
 
@@ -418,7 +416,7 @@ final class SessionStore {
               !sessions[i].exercises.contains(where: { $0.exerciseId == id }) else { return }
         let count = sessions[i].exercises[e].sets.count
         sessions[i].exercises[e] = LoggedExercise(
-            exerciseId: id, sets: Array(repeating: startingSet(for: id, sets: count), count: count))
+            exerciseId: id, sets: startingSets(for: id, sets: count))
         save()
     }
 
@@ -431,9 +429,13 @@ final class SessionStore {
     /// opens at 25, not 27.5. This asked the rules with last time's count and
     /// then built a different number of sets with the answer.
     /// Found by a codex audit 2026-11-18.
-    private func startingSet(for id: String, sets count: Int) -> LoggedSet {
-        let target = nextTarget(of: id, planningSets: count)
-        return LoggedSet(weight: target.weight, reps: target.reps)
+    ///
+    /// All the sets rather than one repeated: on a lift the app cannot load
+    /// each one opens at what she logged for that same set, so a plank of 45,
+    /// 30, 30 comes back as 45, 30, 30 rather than three of her best.
+    private func startingSets(for id: String, sets count: Int) -> [LoggedSet] {
+        let plan = plan(of: id, planningSets: count)
+        return plan.counts.map { LoggedSet(weight: plan.target.weight, reps: $0) }
     }
 
     /// Her record on a lift, in whichever direction the lift runs.

@@ -364,20 +364,83 @@ final class ProgressionTests: XCTestCase {
     /// Lucy's call, 2026-11-20: no automatic step up on anything counted in
     /// reps, seconds or minutes. "why cant reps stay the same until user logs
     /// them different?"
+    ///
+    /// Said set by set from 2026-11-21, so these read `counts` as well as the
+    /// one number `next` hands back: the whole lift at the same count is the
+    /// easy case, and it has to keep working.
     func testTheCountIsWhatSheLastLogged() {
         // twelve push-ups, where the level would have asked for eight
         let after12 = Progression.next(pushUp, history: [did(3, 12, 0)], level: .new)
         XCTAssertEqual(after12.reps, 12, "it went back to the level's count")
         XCTAssertEqual(after12.weight, 0)
+        XCTAssertEqual(Progression.counts(pushUp, history: [did(3, 12, 0)], level: .new),
+                       [12, 12, 12])
         // and a 45 second plank, where the level would have asked for 30
         let after45 = Progression.next(plank, history: [did(3, 45, 0)], level: .new)
         XCTAssertEqual(after45.reps, 45)
+        XCTAssertEqual(Progression.counts(plank, history: [did(3, 45, 0)], level: .new),
+                       [45, 45, 45])
         // and 35 minutes on the bike, where the level would have asked for 20,
         // with the incline she set still on it
         let after35 = Progression.next(bike, history: [[DoneSet(weight: 5, reps: 35)]],
                                        level: .new)
         XCTAssertEqual(after35.reps, 35)
         XCTAssertEqual(after35.weight, 5, "it dropped the incline she set")
+        XCTAssertEqual(Progression.counts(bike, history: [[DoneSet(weight: 5, reps: 35)]],
+                                          level: .new),
+                       [35], "a run is one block of time, so there is one count to carry")
+    }
+
+    /// Her own example, 2026-11-21: "If she planks 45, 30, 30 seconds, the
+    /// next session opens 45, 30, 30, set by set."
+    ///
+    /// This is the one shape that can tell the rule she asked for apart from
+    /// the one that shipped the day before, which took her best set and gave
+    /// her three of it. Every other case in this file logs one count for the
+    /// whole session, so none of them could see the difference.
+    func testAnUnevenSessionComesBackUneven() {
+        let uneven = [DoneSet(weight: 0, reps: 45), DoneSet(weight: 0, reps: 30),
+                      DoneSet(weight: 0, reps: 30)]
+        XCTAssertEqual(Progression.counts(plank, history: [uneven], level: .new, planned: 3),
+                       [45, 30, 30], "the whole lift collapsed onto one number")
+        // and the one number anything else reads is the set it opens on,
+        // which is her first, not her best
+        XCTAssertEqual(Progression.next(plank, history: [uneven], level: .new, planned: 3).reps, 45)
+    }
+
+    /// A set she did not do last time opens on the count she finished on.
+    ///
+    /// Three sets become four and the fourth has nothing of hers behind it.
+    /// The last set she logged is the nearest thing she has proved, and it is
+    /// the only answer that can never ask her for more than she has already
+    /// done.
+    func testAFourthSetOpensOnWhatSheFinishedOn() {
+        let uneven = [DoneSet(weight: 0, reps: 45), DoneSet(weight: 0, reps: 30),
+                      DoneSet(weight: 0, reps: 30)]
+        XCTAssertEqual(Progression.counts(plank, history: [uneven], level: .new, planned: 5),
+                       [45, 30, 30, 30, 30])
+        // and the level's 30 is not the rule, which a plank cannot show
+        // because hers ends on 30 anyway. Push-ups can: she finished on 20,
+        // and the level would have asked a fourth set for 8.
+        let climbing = [DoneSet(weight: 0, reps: 10), DoneSet(weight: 0, reps: 20)]
+        XCTAssertEqual(Progression.counts(pushUp, history: [climbing], level: .new, planned: 4),
+                       [10, 20, 20, 20])
+        // fewer sets today stop early. Nothing moves to make three fit two.
+        XCTAssertEqual(Progression.counts(plank, history: [uneven], level: .new, planned: 2),
+                       [45, 30])
+    }
+
+    /// A loaded lift is still one rep target, repeated.
+    ///
+    /// `counts` answers for every lift so that the app has one way to build
+    /// its sets. On anything with weight on it that answer has to be the same
+    /// number all the way down, because the weight is what moves there.
+    func testALoadedLiftAsksTheSameOfEverySet() {
+        XCTAssertEqual(Progression.counts(squat, history: [did(3, 10, 100)], level: .new,
+                                          planned: 3),
+                       [8, 8, 8])
+        XCTAssertEqual(Progression.counts(deadlift, history: [], level: .experienced, planned: 4),
+                       [5, 5, 5, 5])
     }
 
     func testAWeekSheWasWeakerLowersTheCountWithHer() {
@@ -385,6 +448,9 @@ final class ProgressionTests: XCTestCase {
         // target, and the app follows her down as readily as up
         let t = Progression.next(pushUp, history: [did(3, 6, 0), did(3, 12, 0)], level: .new)
         XCTAssertEqual(t.reps, 6)
+        XCTAssertEqual(Progression.counts(pushUp, history: [did(3, 6, 0), did(3, 12, 0)],
+                                          level: .new),
+                       [6, 6, 6], "the week before hers is not what the next one opens at")
     }
 
     func testNothingUnloadableIsEverAskedForMore() {
@@ -404,6 +470,10 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Progression.next(pushUp, history: [], level: .new).reps, 8)
         XCTAssertEqual(Progression.next(plank, history: [], level: .new).reps, 30)
         XCTAssertEqual(Progression.next(bike, history: [], level: .new).reps, 20)
+        // and every set of it, because there is no set of hers to be uneven
+        XCTAssertEqual(Progression.counts(plank, history: [], level: .new, planned: 3),
+                       [30, 30, 30])
+        XCTAssertEqual(Progression.counts(bike, history: [], level: .new), [20])
     }
 
     // MARK: - sets and reps

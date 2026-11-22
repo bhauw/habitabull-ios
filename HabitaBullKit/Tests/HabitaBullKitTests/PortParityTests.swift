@@ -52,10 +52,17 @@ final class PortParityTests: XCTestCase {
         /// 8 reps, 30 seconds, 20 minutes -- however many she logged, and on a
         /// cleared session says "Add two reps this time" over a number that
         /// never moves. Lucy's call, 2026-11-20: the count stays at whatever
-        /// she last logged and changes when she logs a different one. Every
-        /// one of these cases is checked against that rule below rather than
-        /// waved past; the weight and the set count still have to match the
-        /// web engine exactly.
+        /// she last logged and changes when she logs a different one, and
+        /// 2026-11-21: set by set, so a plank of 45, 30, 30 opens 45, 30, 30.
+        /// Every one of these cases is checked against that rule below rather
+        /// than waved past; the weight and the set count still have to match
+        /// the web engine exactly.
+        ///
+        /// Every session in this fixture logs one count for the whole lift, so
+        /// set by set and her first set come to the same number here and the
+        /// cases can still be checked one for one. The uneven session the rule
+        /// is actually for lives in ProgressionTests, because the web engine
+        /// has no answer for it to be checked against.
         var heldWhereSheLeftIt = 0
         for c in cases {
             let lift = LiftShape(increment: c.increment, compound: c.compound,
@@ -67,10 +74,17 @@ final class PortParityTests: XCTestCase {
             if got.sets != c.sets { drifted.append("\(where_): sets \(got.sets) vs \(c.sets)") }
 
             // a lift with nothing to load, and a session of hers to carry
-            if c.increment == 0, let last = history.first {
-                let count = last.map(\.reps).max()
-                if got.reps != count {
-                    drifted.append("\(where_): count \(got.reps), she logged \(count ?? 0)")
+            if c.increment == 0, let last = history.first, let opens = last.first?.reps {
+                let logged = last.map(\.reps)
+                if got.reps != opens {
+                    drifted.append("\(where_): opens on \(got.reps), she logged \(logged)")
+                }
+                // and every set of it, which is the rule the one number above
+                // is only the front of. These sessions are all one count
+                // throughout, so this is her count repeated.
+                let each = Progression.counts(lift, history: history, level: Level(rawValue: c.level)!)
+                if each != Array(repeating: opens, count: c.sets) {
+                    drifted.append("\(where_): sets open on \(each), she logged \(logged)")
                 }
                 let expected = c.cardio
                     ? "Same as last time. Change the time or the incline if you want to."
