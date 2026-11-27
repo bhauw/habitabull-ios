@@ -18,6 +18,7 @@ a full workout loop, saved on the phone with no account and no signal:
 - **end:** the one way out. asks before finishing, and Continue picks up anything unfinished
 - **picks up where you left off:** your lift and any running rest survive the app closing, and a workout left open offers to resume for 24 hours
 - **quick workout, swap a lift, load the bar:** start with no plan, swap a lift you haven't started, or load by plate
+- **time a hold or a run:** a stopwatch on planks and cardio that fills in the seconds or minutes for you
 
 ## on purpose different from the web app
 
@@ -152,16 +153,33 @@ a set stores a weight and a count. the count is **reps** on a squat, **seconds**
 
 guessing is how a plank came to be planned for twelve of something nobody could name: the library said hold and the number beside it was 12, the accessory rep count. one place decides now, and two tests hold it there
 
-still open, both inherited from the web app and worth deciding rather than keeping by accident:
+## timing a hold or a run
 
-- a hold and a cardio block want a **timer** that runs while you do them, not a stepper you type into. that is a feature slice, after the planner
-- **cardio never progresses on its own.** it keeps the incline you set and leaves the time to you. every other lift climbs when you clear it
+a lift counted in seconds or minutes gets **Time it** under its stepper: a
+stopwatch, so somebody face down on a mat does not have to remember how long
+she held it. the rules are the rest timer's, read the other way round
+
+- **Start is her press, not the screen opening.** getting down into a plank takes a few seconds, and they are not the plank
+- **it counts up, towards the number she was aiming at.** the target is whatever the stepper said when she opened it, which is the plan unless she changed it. the ring fills to it, and reaching it is one buzz, the chime and `That's 30 sec. Stop whenever you're done.`
+- **it never stops by itself.** whatever she holds past the target is hers too, and it is logged
+- **Stop fills in the number, and Log set still logs it.** a clock left running while she got up off the mat can be put right first, and every set goes through the same door
+- **the number logged is the number on the clock.** 0:37 is 37 seconds, never the 38 that rounding the raw time would give. cardio is the clock to the nearest minute, so 19:58 is the twenty minutes it was
+- **under the shortest set is a false start.** under 5 seconds or 5 minutes nothing goes in and the stepper keeps what it had, and so does Cancel. over the longest it is the longest, which is what the stepper does with a typed number anyway
+- **a hold keeps the screen awake and a run does not.** a phone on the floor locks itself at thirty seconds, which is exactly when she wants to see it. a phone in a pocket with the screen held on is a phone pressing Stop by itself
+- **a run gets an alert at its target, a hold does not.** a run is done with the phone locked, where the alert is the only thing that can tell her. a hold is done with the app open, where iOS shows no banner and the chime does the job. its own id, `hold`, so it can never touch the rest alert
+- `Stopwatch` holds the numbers with no screen around them, and StopwatchTests asks it what stopping at 37 seconds puts in the set. TimingTests drives a plank through the real log screen
+
+still open:
+
+- **the stopwatch does not survive the app being killed.** the start time is held by the screen, not saved with the workout the way a running rest is, so if iOS ends the app during a long run she types the minutes in. the alert at the target still goes off, because iOS holds that, not the app. and there is no Lock Screen countdown for it yet, the way there is for rest
+- **cardio never progresses on its own.** inherited from the web app and worth deciding rather than keeping by accident. it keeps the incline you set and leaves the time to you. every other lift climbs when you clear it
 
 ## running it
 
 - open `HabitaBull.xcodeproj` in xcode and run on any iphone simulator, or on a phone
 - the rules on their own, in about three seconds: `cd HabitaBullKit && swift test`
-- everything, rules and screens and the ten ui suites, about nine minutes:
+- the rules also run on linux with a swift toolchain from swift.org, which is how a cloud session with no mac checks them. the app itself needs xcode
+- everything, rules and screens and the ui suites, about nine minutes:
 
 ```
 xcodebuild test -scheme HabitaBull \
