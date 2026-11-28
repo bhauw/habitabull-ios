@@ -56,6 +56,40 @@ final class TimingTests: XCTestCase {
         XCTAssertEqual(seconds.value as? String, "30", "a cancelled timing still went into the set")
     }
 
+    /// The app closing mid plank does not lose the plank. The start time is
+    /// kept with the workout, so the stopwatch comes back running when the
+    /// log screen does, and the seconds the app spent closed are counted:
+    /// she did not stop holding because iOS stopped the app.
+    func testAStopwatchComesBackRunningAfterTheAppCloses() {
+        _ = openAPlank()
+        startTheClock()
+        Thread.sleep(forTimeInterval: 3)
+
+        app.terminate()
+        // everything it saved, kept: no reset this time
+        app.launchArguments = ["-uitest-skip-opening", "-uitest-onboarded", "-uitest-hold-beats"]
+        app.launch()
+
+        let back = app.buttons["Continue workout"]
+        XCTAssertTrue(back.waitForExistence(timeout: 30),
+                      "the workout she was timing a plank in was not there")
+        back.tap()
+        let stop = app.buttons["Stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10),
+                      "the stopwatch did not come back running. on screen: "
+                      + app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+        XCTAssertNotEqual(app.staticTexts["stopwatch-clock"].label, "0 seconds",
+                          "it came back, but from zero")
+        Thread.sleep(forTimeInterval: 3)
+        stop.tap()
+
+        XCTAssertTrue(app.buttons["Log set"].waitForExistence(timeout: 10),
+                      "stopping the clock did not hand back to the log screen")
+        let held = Int(app.staticTexts["Seconds-number"].value as? String ?? "") ?? 0
+        // three before it closed, however long the relaunch took, three after
+        XCTAssertGreaterThanOrEqual(held, 6, "the time the app was closed was not counted: \(held)")
+    }
+
     /// A squat is counted in reps, and a stopwatch on it is a control with
     /// nothing to measure.
     func testALiftCountedInRepsIsNotOfferedAClock() {

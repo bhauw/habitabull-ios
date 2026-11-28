@@ -167,11 +167,13 @@ she held it. the rules are the rest timer's, read the other way round
 - **under the shortest set is a false start.** under 5 seconds or 5 minutes nothing goes in and the stepper keeps what it had, and so does Cancel. over the longest it is the longest, which is what the stepper does with a typed number anyway
 - **a hold keeps the screen awake and a run does not.** a phone on the floor locks itself at thirty seconds, which is exactly when she wants to see it. a phone in a pocket with the screen held on is a phone pressing Stop by itself
 - **a run gets an alert at its target, a hold does not.** a run is done with the phone locked, where the alert is the only thing that can tell her. a hold is done with the app open, where iOS shows no banner and the chime does the job. its own id, `hold`, so it can never touch the rest alert
-- `Stopwatch` holds the numbers with no screen around them, and StopwatchTests asks it what stopping at 37 seconds puts in the set. TimingTests drives a plank through the real log screen
+- **it survives the app closing.** the start time is saved with the workout as `Session.clock`, the same way a running rest is saved as when it ends, so reopening the workout puts her back on that set with the clock still running, the minutes the app spent closed counted. a run done with the phone locked in a pocket is exactly when iOS is likeliest to close the app. it starts on a whole second, rounded up, because the file keeps times to the second and a restored clock should never read more than she held
+- **a saved clock is let go when its set stops being that set**: Stop, Cancel, finishing the workout, taking a lift out (every lift after it moves up one), swapping the lift, dropping the set it was timing, or that set getting logged some other way. a clock on a set she is re-timing after logging it is not saved at all, because a correction she has not finished is not a fact about the workout
+- `Stopwatch` holds the numbers with no screen around them, and StopwatchTests asks it what stopping at 37 seconds puts in the set, RunningClockTests what the workout keeps, and TimingTests drives a plank through the real log screen, killing the app halfway through one
 
 still open:
 
-- **the stopwatch does not survive the app being killed.** the start time is held by the screen, not saved with the workout the way a running rest is, so if iOS ends the app during a long run she types the minutes in. the alert at the target still goes off, because iOS holds that, not the app. and there is no Lock Screen countdown for it yet, the way there is for rest
+- **there is no Lock Screen countdown for the stopwatch yet**, the way there is for rest
 - **cardio never progresses on its own.** inherited from the web app and worth deciding rather than keeping by accident. it keeps the incline you set and leaves the time to you. every other lift climbs when you clear it
 
 ## running it

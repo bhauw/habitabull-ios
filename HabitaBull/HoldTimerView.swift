@@ -23,6 +23,9 @@ struct HoldTimerView: View {
     /// wants to see it. Cardio does not: a phone in a pocket with its screen
     /// held on is a phone pressing Stop by itself.
     let isHold: Bool
+    /// When she pressed Start, for the workout to keep. A stopwatch that
+    /// opens already running, after the app closed, has already been saved.
+    let onStart: (Date) -> Void
     /// What goes into the set, in the lift's unit. Nothing when she called it
     /// off, or stopped it too soon for it to be a set.
     let onDone: (Int?) -> Void
@@ -31,10 +34,12 @@ struct HoldTimerView: View {
     @State private var now = Date.now
 
     init(liftName: String, unit: String, isHold: Bool, watch: Stopwatch,
+         onStart: @escaping (Date) -> Void = { _ in },
          onDone: @escaping (Int?) -> Void) {
         self.liftName = liftName
         self.unit = unit
         self.isHold = isHold
+        self.onStart = onStart
         self.onDone = onDone
         _watch = State(initialValue: watch)
     }
@@ -63,6 +68,13 @@ struct HoldTimerView: View {
         }
         .onAppear {
             if isHold { UIApplication.shared.isIdleTimerDisabled = true }
+            // back after the app closed, still short of the target: the alert
+            // belonged to the process that queued it, so it is queued again.
+            // Same id, so this replaces rather than doubles
+            if let startedAt = watch.startedAt, !isHold, watch.targetSeconds > 0,
+               !watch.reached(at: .now) {
+                remindAtTarget(from: startedAt)
+            }
         }
         // every way off this screen, including ones that are not a button
         .onDisappear {
@@ -147,17 +159,27 @@ struct HoldTimerView: View {
     }
 
     private func begin() {
-        let at = Date.now
+        // on a whole second, rounded up. The workout file keeps times to the
+        // second, so a start at 12:00:00.7 would come back after the app
+        // closed as 12:00:00 and the clock would read more than she held.
+        // Rounding up costs her a fraction of a second at the start instead,
+        // and the clock on screen and the one saved are the same clock
+        let at = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.up))
         watch.start(at: at)
-        now = at
+        now = .now
+        onStart(at)
         // only for cardio. a hold is done with the app open in front of her,
         // where iOS shows no banner anyway and the chime does the job. A run
         // is done with the phone locked in a pocket, and that is where the
         // alert is the only thing that can tell her
         if !isHold, watch.targetSeconds > 0 {
-            HoldAlert.schedule(at: at.addingTimeInterval(TimeInterval(watch.targetSeconds)),
-                               title: liftName, body: "That's \(watch.target) \(unit).")
+            remindAtTarget(from: at)
         }
+    }
+
+    private func remindAtTarget(from startedAt: Date) {
+        HoldAlert.schedule(at: startedAt.addingTimeInterval(TimeInterval(watch.targetSeconds)),
+                           title: liftName, body: "That's \(watch.target) \(unit).")
     }
 }
 

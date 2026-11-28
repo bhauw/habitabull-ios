@@ -24,10 +24,13 @@ struct Stopwatch: Equatable {
     /// she comes back.
     private(set) var startedAt: Date? = nil
 
-    init(perCount: Int, target: Int, range: ClosedRange<Int>) {
+    /// `startedAt` is for a stopwatch coming back after the app closed: it
+    /// opens already running, from when she really pressed Start.
+    init(perCount: Int, target: Int, range: ClosedRange<Int>, startedAt: Date? = nil) {
         self.perCount = max(1, perCount)
         self.target = target
         self.range = range
+        self.startedAt = startedAt
     }
 
     var running: Bool { startedAt != nil }
