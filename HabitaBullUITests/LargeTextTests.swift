@@ -41,6 +41,25 @@ final class LargeTextTests: XCTestCase {
     /// Can she actually get to this control.
     ///
     /// Being below the fold is not a defect on a screen that scrolls, so this
+    /// The welcome screen at the largest text size.
+    ///
+    /// It was a fixed stack: the line that says what the app is for read "A
+    /// lifting log for...", the question read "What's your na...", and the
+    /// bull was squeezed small. It scrolls now. An accessibility label is the
+    /// whole string even when the screen cuts it, so this cannot see a "..."
+    /// (that was checked by eye, in the still this keeps): what it holds is
+    /// that the screen is there and Continue can still be reached. 2026-12-04.
+    func testTheWelcomeScreenSaysAllOfItAtTheLargestSize() {
+        app.terminate()
+        app.launchArguments = ["-uitest-skip-opening", "-uitest-reset", "-uitest-hold-beats"] + huge
+        app.launch()
+
+        let line = app.staticTexts["A lifting log for the gym habit."]
+        XCTAssertTrue(line.waitForExistence(timeout: 30), "the welcome screen never opened")
+        still("90-welcome-at-largest-text")
+        reachable(app.buttons["Continue"], "Continue on the welcome screen")
+    }
+
     /// scrolls first and only then asks whether the control can be tapped.
     /// The first version of this asserted the frame was inside the window,
     /// which called every scrollable thing broken.
