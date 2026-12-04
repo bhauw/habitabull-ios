@@ -51,7 +51,11 @@ final class HomeTests: XCTestCase {
 
     func testBuildingAWeekTurnsTheOfferIntoAPlan() {
         let offer = app.buttons["build-your-week"]
-        XCTAssertTrue(offer.waitForExistence(timeout: 10), "no way through to the week")
+        // thirty, not ten: this is the first test in the suite by name, so it
+        // runs right after a build and install, and that first launch has
+        // missed ten seconds on this machine (2026-12-04). the same reason
+        // WorkoutFlowTests waits thirty for Today
+        XCTAssertTrue(offer.waitForExistence(timeout: 30), "no way through to the week")
         offer.tap()
 
         XCTAssertTrue(app.staticTexts["Which days can you keep?"].waitForExistence(timeout: 5))
