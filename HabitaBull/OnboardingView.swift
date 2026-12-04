@@ -80,6 +80,23 @@ private struct WelcomeStep: View {
     @FocusState private var typing: Bool
 
     var body: some View {
+        // one scroll view, with the page at least as tall as the screen, so
+        // at normal sizes nothing moves and Continue sits at the bottom. at
+        // the largest text sizes a fixed stack squeezed the bull to a dot and
+        // cut the last line off, the same thing the launch screen found.
+        // always the same view on purpose: swapping a fixed page for a
+        // scrolling one when the keyboard came up took the name field's
+        // focus with it
+        GeometryReader { space in
+            ScrollView {
+                page.frame(minHeight: space.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(.brandCyan)
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
             Bull(size: 150)
                 .frame(maxWidth: .infinity)
@@ -101,6 +118,9 @@ private struct WelcomeStep: View {
                     .font(.emphasis)
                     .foregroundStyle(.ground.opacity(0.8))
                     .multilineTextAlignment(.center)
+                    // wraps rather than cutting to "A lifting log for..." at
+                    // the largest text size, where the point of it is lost
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
             .frame(maxWidth: .infinity)
@@ -109,6 +129,9 @@ private struct WelcomeStep: View {
             Text("What's your name?")
                 .font(.emphasis)
                 .foregroundStyle(.ground)
+                // the question, whole, at every text size. it read "What's
+                // your na..." at the largest one
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 36)
 
             ZStack(alignment: .leading) {
@@ -143,12 +166,13 @@ private struct WelcomeStep: View {
             Text("One quick question, then you lift.")
                 .font(.captionText)
                 .foregroundStyle(.ground.opacity(0.75))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(.brandCyan)
     }
 }
 
