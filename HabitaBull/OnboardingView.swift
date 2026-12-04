@@ -94,6 +94,14 @@ private struct WelcomeStep: View {
                 Text("HabitaBull")
                     .font(.hero)
                     .foregroundStyle(.ground)
+                // what the app is for, said before anything is asked. a
+                // tester who also plays basketball looked for a basketball
+                // part: the name says habit and bull, and neither says lifting
+                Text("A lifting log for the gym habit.")
+                    .font(.emphasis)
+                    .foregroundStyle(.ground.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 14)

@@ -22,6 +22,10 @@ final class OnboardingTests: XCTestCase {
     func testTheAppOpensOnTheWelcomeScreenAndNotOnAWorkout() {
         XCTAssertTrue(app.staticTexts["HabitaBull"].waitForExistence(timeout: 10),
                       "the first run did not open on Welcome")
+        // a tester who plays basketball looked for a basketball part. the
+        // first screen says what the app is for before it asks anything
+        XCTAssertTrue(app.staticTexts["A lifting log for the gym habit."].exists,
+                      "the welcome screen does not say the app is for lifting")
         XCTAssertFalse(app.buttons["Start a quick workout"].exists,
                        "Today is behind onboarding, not beside it")
     }
