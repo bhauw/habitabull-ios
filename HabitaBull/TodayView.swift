@@ -7,6 +7,14 @@
 // and then everything under it is evidence: the week she kept, the goal she
 // set, what she did last time.
 //
+// December testing cut it down to the two things a tester opens the app for:
+// logging today's session, and checking how it is going. So there is one
+// orange button for the first, and the second is the raised Progress tab in
+// the middle of the bar, which is one tap from anywhere. The week's Change,
+// the quick workout, the goal row and the last time row all lived here too,
+// and each of them already had a home somewhere else. The week's circles
+// stay, to look at and not to tap: they are the habit at a glance.
+//
 // The order is deliberate. The day and the one action are at the top, where
 // the thumb is. The measuring is below them, because a screen that opens on
 // how far along you are is a screen that asks you to feel something before it
@@ -37,9 +45,6 @@ struct TodayView: View {
     /// SwiftUI, which would leave her back on Today with a workout open and
     /// nothing on screen saying so.
     @State private var chosen: ChosenWorkout?
-    @State private var settingGoal = false
-    /// The day she has opened from the last time row.
-    @State private var openDay: String?
     /// Today, as a value the screen can be told to re-read.
     ///
     /// `Date.now` is not observable, so a phone left on the counter overnight
@@ -101,14 +106,11 @@ struct TodayView: View {
                     } else {
                         if case .plan = shape {
                             workCard.padding(.top, 20)
-                            quickInstead
                         } else {
                             mascot.padding(.top, 20)
                             action.padding(.top, 20)
                         }
                         weekBlock.padding(.top, 34)
-                        goalBlock.padding(.top, 30)
-                        lastTimeBlock.padding(.top, 30)
                             // clear of the raised circle in the bar below it
                             .padding(.bottom, 20)
                     }
@@ -153,29 +155,23 @@ struct TodayView: View {
             }
             .navigationDestination(isPresented: $logging) { LogView() }
             .navigationDestination(isPresented: $buildingWeek) { WeekView() }
-            .navigationDestination(isPresented: $settingGoal) { GoalScreen() }
-            .navigationDestination(item: $openDay) { DayView(day: $0) }
         }
         .tint(.brandCyan)
     }
 
     // MARK: - the day, named and numbered
 
-    /// "Wednesday, Nov 11 · Week 5", and the way back to the week itself.
+    /// "Wednesday, Nov 11 · Week 5".
     ///
     /// The week number is counted from the day she signed up, not from the
     /// first of January: the only week one she cares about is hers.
+    ///
+    /// There used to be a Change link on the right, into the week. The
+    /// profile edits the week too, and a week is changed about once a month,
+    /// so it was a button for a rare job sitting on the screen for the daily
+    /// one. December testing, 2026-12-04.
     private var dayLine: some View {
-        HStack(alignment: .firstTextBaseline) {
-            SectionLabel(text: stamp)
-            Spacer()
-            if profiles.profile?.weekChosen == true {
-                Button("Change") { buildingWeek = true }
-                    .font(.captionText)
-                    .foregroundStyle(.brandCyan)
-                    .accessibilityIdentifier("change-week")
-            }
-        }
+        SectionLabel(text: stamp)
     }
 
     private var stamp: String {
@@ -282,21 +278,6 @@ struct TodayView: View {
         }
     }
 
-    /// The other way in, kept quiet and out of the card: the plan is the
-    /// offer, this is the exception to it.
-    @ViewBuilder private var quickInstead: some View {
-        if session == nil {
-            Button("Quick workout instead") {
-                store.startQuickWorkout()
-                logging = true
-            }
-            .font(.bodyText)
-            .foregroundStyle(.brandCyan)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 14)
-        }
-    }
-
     @ViewBuilder private var action: some View {
         switch shape {
         case .done(let lifts):
@@ -379,34 +360,44 @@ struct TodayView: View {
     private var today: String { Attendance.day(day, Attendance.calendar()) }
     private var runningWeeks: Int { Attendance.streakWeeks(records, today: today) }
 
+    /// The header and the seven circles. Read, not tapped: Progress is the
+    /// tab in the middle of the bar.
     private var weekBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: "This week")
-                Spacer()
-                if runningWeeks > 0 {
-                    Text("\(amount(runningWeeks, "week")) running")
+            weekHeader
+            circles(size: 40)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(strippedForVoice)
+                .accessibilityIdentifier("week-strip")
+        }
+    }
+
+    private var weekHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionLabel(text: "This week")
+            Spacer()
+            if runningWeeks > 0 {
+                Text("\(amount(runningWeeks, "week")) running")
+                    .font(.captionText)
+                    .foregroundStyle(.done)
+            }
+        }
+    }
+
+    private func circles(size: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            ForEach(days, id: \.index) { day in
+                VStack(spacing: 9) {
+                    Circle()
+                        .fill(day.trained ? Color.done : .clear)
+                        .frame(width: size, height: size)
+                        .overlay(Circle().strokeBorder(edge(day), lineWidth: 2))
+                    Text(day.initial)
                         .font(.captionText)
-                        .foregroundStyle(.done)
+                        .foregroundStyle(day.isToday ? .fg : .dim)
                 }
+                .frame(maxWidth: .infinity)
             }
-            HStack(spacing: 6) {
-                ForEach(days, id: \.index) { day in
-                    VStack(spacing: 9) {
-                        Circle()
-                            .fill(day.trained ? Color.done : .clear)
-                            .frame(width: 40, height: 40)
-                            .overlay(Circle().strokeBorder(edge(day), lineWidth: 2))
-                        Text(day.initial)
-                            .font(.captionText)
-                            .foregroundStyle(day.isToday ? .fg : .dim)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(strippedForVoice)
-            .accessibilityIdentifier("week-strip")
         }
     }
 
@@ -444,96 +435,6 @@ struct TodayView: View {
         }
         if runningWeeks > 0 { said += " \(amount(runningWeeks, "week")) running." }
         return said
-    }
-
-    // MARK: - the goal, and what she did last time
-
-    /// Slim on purpose. The goal is why today matters, not what today is, so
-    /// it gets one line, one number and a bar six points tall.
-    @ViewBuilder private var goalBlock: some View {
-        if let goal = profiles.profile?.goal {
-            GoalRow(goal: goal, history: store.sessions.map(\.asTrainingSession)) {
-                settingGoal = true
-            }
-        } else if !store.sessions.isEmpty {
-            // not offered on day one: a goal set before a single logged set
-            // is a number picked out of the air
-            GoalOffer { settingGoal = true }
-        }
-    }
-
-    /// The last day she trained, named. It is the shortest honest answer to
-    /// "am I actually doing this", and it is the one thing the phone knew and
-    /// never said.
-    @ViewBuilder private var lastTimeBlock: some View {
-        if let last = previous {
-            Button { openDay = last.date } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: "Last time · \(stamp(last.date))")
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(last.label)
-                            .font(.head)
-                            .foregroundStyle(.fg)
-                        Spacer()
-                        if let best = bestSet(last) {
-                            Text(best)
-                                .font(.bodyText)
-                                .foregroundStyle(.dim)
-                                .monospacedDigit()
-                        }
-                        Image(systemName: "chevron.right")
-                            .foregroundStyle(.dim)
-                            .padding(.leading, 8)
-                    }
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("last-time")
-        }
-    }
-
-    /// The most recent day before today that she actually trained on.
-    private var previous: Session? {
-        store.sessions
-            .filter { $0.date < today && $0.asRecord.attended }
-            .max { $0.date < $1.date }
-    }
-
-    private func stamp(_ stored: String) -> String {
-        guard let date = Attendance.date(stored, Attendance.calendar()) else { return stored }
-        return date.formatted(.dateTime.month(.abbreviated).day())
-    }
-
-    /// The heaviest set she finished that day, said the way the log says it.
-    /// Bodyweight and held lifts have no weight to be best at, so they are
-    /// left out rather than reported as zero.
-    ///
-    /// So are the machines that count help. 95 lb of counterweight is not a
-    /// heavier set than a 60 lb curl, but it is a bigger number, so ranking
-    /// the two put "Assisted Pull-up 95 lb" on the home screen as the best
-    /// thing she did that day, and among assisted sets it picked the one she
-    /// had struggled most on. There is no honest way to rank help against
-    /// load, so help does not enter.
-    /// Found by a codex audit 2026-11-17.
-    private func bestSet(_ session: Session) -> String? {
-        var best: (lift: LoggedExercise, set: LoggedSet)?
-        for lift in session.exercises where lift.usesWeight && !lift.assisted {
-            // the same rule the day card and the chart use, so that three
-            // screens reading one session cannot name three different sets.
-            // Comparing weight alone kept whichever tie came first: 135 x 5
-            // logged before 135 x 8 put "135 lb x 5" on the home screen and
-            // "135 lb x 8" on the day it links to.
-            // Found by a codex audit 2026-11-17.
-            guard let top = lift.best(of: lift.sets.filter(\.done)) else { continue }
-            if best == nil || Lifts.beats((top.weight, top.reps),
-                                          (best!.set.weight, best!.set.reps),
-                                          assisted: false) {
-                best = (lift, top)
-            }
-        }
-        guard let best else { return nil }
-        return "\(best.lift.name) \(best.lift.describe(best.set))"
     }
 
     // MARK: - the offer to build a week

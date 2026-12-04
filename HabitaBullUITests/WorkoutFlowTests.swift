@@ -247,8 +247,7 @@ final class WorkoutFlowTests: XCTestCase {
     /// it, and any two such names became the same lift.
     /// Found by a codex audit 2026-11-17.
     func testANameOfNothingButPunctuationIsNotOfferedAsALift() {
-        let quick = app.buttons["Quick workout instead"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 30), "no way into a quick workout")
+        let quick = quickWorkout()
         quick.tap()
         XCTAssertTrue(app.navigationBars["Add a lift"].waitForExistence(timeout: 10),
                       "the lift picker never opened itself")
@@ -278,8 +277,7 @@ final class WorkoutFlowTests: XCTestCase {
     /// 2026-11-20: "do cardio and holds get a screen this round yes why
     /// wouldnt they".
     func testAHoldIsLoggedInSecondsAndARunInMinutes() {
-        let quick = app.buttons["Quick workout instead"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 30), "no way into a quick workout")
+        let quick = quickWorkout()
         quick.tap()
 
         // a run first: one block of minutes, and never asked how many sets of
@@ -312,6 +310,22 @@ final class WorkoutFlowTests: XCTestCase {
         logSet()
     }
 
+    /// The way into a workout with no plan.
+    ///
+    /// Today used to offer "Quick workout instead" under the plan. December
+    /// testing took it off a planned day, so these tests start from the phone
+    /// that has not agreed to a week, where the quick workout is the one
+    /// action on the screen.
+    private func quickWorkout(line: UInt = #line) -> XCUIElement {
+        app.terminate()
+        app.launchArguments = ["-uitest-skip-opening", "-uitest-reset", "-uitest-onboarded",
+                               "-uitest-noweek", "-uitest-hold-beats"]
+        app.launch()
+        let quick = app.buttons["Start a quick workout"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 30), "no way into a quick workout", line: line)
+        return quick
+    }
+
     /// Finds a lift in the open picker by name and taps it.
     private func pick(_ name: String, line: UInt = #line) {
         let search = app.searchFields.firstMatch
@@ -332,8 +346,7 @@ final class WorkoutFlowTests: XCTestCase {
     /// without leaving the screen and coming back.
     /// Found by a codex review 2026-11-15.
     func testSwipingTheFirstLiftPickerAwayDoesNotStrandHerInAnEmptyWorkout() {
-        let quick = app.buttons["Quick workout instead"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 30), "no way into a quick workout")
+        let quick = quickWorkout()
         quick.tap()
 
         let picker = app.navigationBars["Add a lift"]
@@ -1265,11 +1278,16 @@ final class WorkoutFlowTests: XCTestCase {
     /// the app called it. Found by a codex audit 2026-11-18.
     func testTheLiftSheAddsAtTheRackIsInTheWeekAfterwards() {
         // a week first: the lifts live on the workout in her week, and a test
-        // phone has answered the three questions without building one
-        app.buttons["change-week"].tap()
+        // phone has answered the three questions without building one. the
+        // week is changed from the profile: Today has no Change any more
+        app.goTo("profile")
+        let changeIt = app.buttons["change-week"]
+        XCTAssertTrue(changeIt.waitForExistence(timeout: 10), "no way through to the week")
+        changeIt.tap()
         XCTAssertTrue(app.buttons["Save my week"].waitForExistence(timeout: 10),
                       "no way through to the week")
         app.buttons["Save my week"].tap()
+        app.goTo("today")
 
         start()
         addLift(named: "Hammer Curl")
@@ -1288,8 +1306,11 @@ final class WorkoutFlowTests: XCTestCase {
         done.tap()
 
         // and her week holds what she actually trained
+        XCTAssertTrue(app.buttons["tab-profile"].waitForExistence(timeout: 10),
+                      "never got back from the workout")
+        app.goTo("profile")
         let change = app.buttons["change-week"]
-        XCTAssertTrue(change.waitForExistence(timeout: 10), "never got back to Today")
+        XCTAssertTrue(change.waitForExistence(timeout: 10), "no way back into the week")
         change.tap()
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = .current

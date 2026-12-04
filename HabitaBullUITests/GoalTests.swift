@@ -3,8 +3,12 @@
 //
 // The home screen used to be a date, a day name, two lifts, two buttons and
 // seven circles, with the bottom half of the phone empty. These tests are
-// about what fills it: the workout with its working weights in one card, the
-// week with the streak beside it, the goal, and the last day she trained.
+// about what fills it: the workout with its working weights in one card, then
+// the week she has kept.
+//
+// December testing took the rest off it. A tester opens the app to log a
+// session or to check progress, so Today keeps one button for each, and the
+// goal is set and read on Progress.
 
 import XCTest
 
@@ -37,20 +41,23 @@ final class GoalTests: XCTestCase {
                         .firstMatch.exists,
                       "the plan has to say the weight: that is the reason to read it")
 
-        // and the evidence under it
-        XCTAssertTrue(app.buttons["set-a-goal"].exists)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Last time'"))
-                        .firstMatch.exists,
-                      "the last day she trained is the shortest honest receipt")
+        // and the week under it, to read
+        XCTAssertTrue(app.otherElements["week-strip"].exists,
+                      "the week she has kept belongs under the day")
+
+        // and nothing else asking to be tapped. each of these has a home
+        // elsewhere: the week in the profile, the goal and the days on
+        // Progress, a different workout in the menu once she has started
+        for gone in ["change-week", "set-a-goal", "goal-row", "last-time",
+                     "Quick workout instead"] {
+            XCTAssertFalse(app.buttons[gone].exists,
+                           "\(gone) is back on Today, which testing found too busy")
+        }
     }
 
-    func testTheWeekIsOneTapAwayFromTheDayItNames() {
-        XCTAssertTrue(app.buttons["change-week"].waitForExistence(timeout: 10))
-        app.buttons["change-week"].tap()
-        XCTAssertTrue(app.staticTexts["Which days can you keep?"].waitForExistence(timeout: 5))
-    }
-
-    func testSettingAGoalPutsItOnTodayAndOnProgress() {
+    func testAGoalIsSetAndReadOnProgress() {
+        // set where it is read: Today has no goal button any more
+        app.goTo("progress")
         let offer = app.buttons["set-a-goal"]
         XCTAssertTrue(offer.waitForExistence(timeout: 10))
         offer.tap()
@@ -86,26 +93,24 @@ final class GoalTests: XCTestCase {
         app.buttons["goal-save"].tap()
 
         let row = app.buttons["goal-row"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the goal never reached the home screen")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the goal never reached Progress")
         // read now, as a string. Holding the element and reading `.label`
         // after the tab change resolves the query on the screen she has moved
-        // to, so the comparison below was the record screen against itself.
+        // to, so the comparison below would be one screen against itself.
         // Found by a codex audit 2026-11-18.
-        let onToday = row.label
+        let onRecord = row.label
         // eight weeks out is 56 days, which the row says in weeks
-        XCTAssertTrue(onToday.contains("Back Squat at \(chosen) pounds"),
-                      "the home row says \(onToday), and she asked for \(chosen) lb of squat")
-        XCTAssertTrue(onToday.contains("8 weeks left"),
-                      "the home row says \(onToday), and she gave it eight weeks")
-        still("22-home-with-a-goal")
-
-        // and the same goal on the screen that is about measuring
-        app.goTo("progress")
-        let onRecord = app.buttons["goal-row"]
-        XCTAssertTrue(onRecord.waitForExistence(timeout: 10))
-        XCTAssertEqual(onRecord.label, onToday,
-                       "the two screens are showing different versions of one goal")
+        XCTAssertTrue(onRecord.contains("Back Squat at \(chosen) pounds"),
+                      "the goal row says \(onRecord), and she asked for \(chosen) lb of squat")
+        XCTAssertTrue(onRecord.contains("8 weeks left"),
+                      "the goal row says \(onRecord), and she gave it eight weeks")
         still("23-progress-with-a-goal")
+
+        // and not on Today, which is for logging
+        app.goTo("today")
+        XCTAssertTrue(app.buttons["Start workout"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["goal-row"].exists, "the goal is back on Today")
+        still("22-home-with-a-goal")
     }
 
     /// The seven circles say which days she trained, which are coming and
@@ -135,6 +140,8 @@ final class GoalTests: XCTestCase {
     }
 
     func testAGoalCanBeTakenBackOff() {
+        app.goTo("progress")
+        XCTAssertTrue(app.buttons["set-a-goal"].waitForExistence(timeout: 10))
         app.buttons["set-a-goal"].tap()
         app.buttons["goal-lift"].tap()
         let search = app.searchFields.firstMatch
