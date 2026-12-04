@@ -109,9 +109,19 @@ struct TodayView: View {
                             mascot.padding(.top, 20)
                             action.padding(.top, 20)
                         }
-                        progressCard(goalGlance).padding(.top, 30)
-                            // clear of the raised circle in the bar below it
-                            .padding(.bottom, 20)
+                        Group {
+                            // nothing logged yet means nothing on Progress
+                            // to open, so the week is only something to look
+                            // at, the same rule that keeps a goal off day one
+                            if store.sessions.isEmpty {
+                                weekBlock
+                            } else {
+                                progressCard(goalGlance)
+                            }
+                        }
+                        .padding(.top, 30)
+                        // clear of the raised circle in the bar below it
+                        .padding(.bottom, 20)
                     }
 
                     if store.saveFailed {
@@ -359,8 +369,8 @@ struct TodayView: View {
     private var today: String { Attendance.day(day, Attendance.calendar()) }
     private var runningWeeks: Int { Attendance.streakWeeks(records, today: today) }
 
-    /// The header and the seven circles, on the first run where there is no
-    /// record to open yet.
+    /// The header and the seven circles, when there is no record to open yet:
+    /// the first run, and a week agreed to before anything was logged.
     private var weekBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
             weekHeader
@@ -451,8 +461,8 @@ struct TodayView: View {
     /// The goal row, Set a goal and the last time row used to sit here on
     /// their own. Progress already has all three, and the month grid there
     /// opens the same day the last time row did, so they went rather than
-    /// moved. On the first run there is no record to open yet, so the plain
-    /// week stays.
+    /// moved. Before anything is logged there is no record to open yet, so
+    /// the plain week stands in for it.
     private func progressCard(_ goal: GoalGlance?) -> some View {
         Button { place = .progress } label: {
             VStack(alignment: .leading, spacing: 14) {

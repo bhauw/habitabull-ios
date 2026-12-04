@@ -51,7 +51,11 @@ final class HomeTests: XCTestCase {
 
     func testBuildingAWeekTurnsTheOfferIntoAPlan() {
         let offer = app.buttons["build-your-week"]
-        XCTAssertTrue(offer.waitForExistence(timeout: 10), "no way through to the week")
+        // thirty, not ten: this is the first test in the suite by name, so it
+        // runs right after a build and install, and that first launch has
+        // missed ten seconds on this machine (2026-12-04). the same reason
+        // WorkoutFlowTests waits thirty for Today
+        XCTAssertTrue(offer.waitForExistence(timeout: 30), "no way through to the week")
         offer.tap()
 
         XCTAssertTrue(app.staticTexts["Which days can you keep?"].waitForExistence(timeout: 5))
@@ -89,5 +93,25 @@ final class HomeTests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Start workout"].waitForExistence(timeout: 10),
                       "it asked her to build a week she had already built")
+    }
+
+    /// A week agreed to before anything was logged has nothing on Progress
+    /// to open, so the week is shown to look at, not as a door to an empty
+    /// screen. Once she has a record, the card opens it.
+    func testTheProgressCardWaitsForSomethingToOpen() {
+        app.terminate()
+        app.launchArguments = ["-uitest-skip-opening", "-uitest-reset", "-uitest-onboarded",
+                               "-uitest-hold-beats"]
+        app.launch()
+        XCTAssertTrue(app.otherElements["week-strip"].waitForExistence(timeout: 30),
+                      "no week on Today for a phone with nothing logged")
+        XCTAssertFalse(app.buttons["progress-card"].exists,
+                       "the card offers to open a record that has nothing in it")
+
+        app.terminate()
+        app.launchArguments += ["-uitest-history"]
+        app.launch()
+        XCTAssertTrue(app.buttons["progress-card"].waitForExistence(timeout: 30),
+                      "a phone with a record has no way to it from Today")
     }
 }
