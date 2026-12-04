@@ -1265,11 +1265,16 @@ final class WorkoutFlowTests: XCTestCase {
     /// the app called it. Found by a codex audit 2026-11-18.
     func testTheLiftSheAddsAtTheRackIsInTheWeekAfterwards() {
         // a week first: the lifts live on the workout in her week, and a test
-        // phone has answered the three questions without building one
-        app.buttons["change-week"].tap()
+        // phone has answered the three questions without building one. the
+        // week is changed from the profile: Today has no Change any more
+        app.goTo("profile")
+        let changeIt = app.buttons["change-week"]
+        XCTAssertTrue(changeIt.waitForExistence(timeout: 10), "no way through to the week")
+        changeIt.tap()
         XCTAssertTrue(app.buttons["Save my week"].waitForExistence(timeout: 10),
                       "no way through to the week")
         app.buttons["Save my week"].tap()
+        app.goTo("today")
 
         start()
         addLift(named: "Hammer Curl")
@@ -1288,8 +1293,11 @@ final class WorkoutFlowTests: XCTestCase {
         done.tap()
 
         // and her week holds what she actually trained
+        XCTAssertTrue(app.buttons["tab-profile"].waitForExistence(timeout: 10),
+                      "never got back from the workout")
+        app.goTo("profile")
         let change = app.buttons["change-week"]
-        XCTAssertTrue(change.waitForExistence(timeout: 10), "never got back to Today")
+        XCTAssertTrue(change.waitForExistence(timeout: 10), "no way back into the week")
         change.tap()
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = .current

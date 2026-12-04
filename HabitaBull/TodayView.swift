@@ -7,6 +7,12 @@
 // and then everything under it is evidence: the week she kept, the goal she
 // set, what she did last time.
 //
+// December testing found it too busy: a tester opens the app to log a session
+// or to check how it is going, and six things on Today asked to be tapped.
+// The light version of the fix: the evidence stays, but only to read. The
+// goal and the last day she trained are text, and the places that change
+// them are Progress and the profile, where they already were.
+//
 // The order is deliberate. The day and the one action are at the top, where
 // the thumb is. The measuring is below them, because a screen that opens on
 // how far along you are is a screen that asks you to feel something before it
@@ -37,9 +43,6 @@ struct TodayView: View {
     /// SwiftUI, which would leave her back on Today with a workout open and
     /// nothing on screen saying so.
     @State private var chosen: ChosenWorkout?
-    @State private var settingGoal = false
-    /// The day she has opened from the last time row.
-    @State private var openDay: String?
     /// Today, as a value the screen can be told to re-read.
     ///
     /// `Date.now` is not observable, so a phone left on the counter overnight
@@ -153,29 +156,23 @@ struct TodayView: View {
             }
             .navigationDestination(isPresented: $logging) { LogView() }
             .navigationDestination(isPresented: $buildingWeek) { WeekView() }
-            .navigationDestination(isPresented: $settingGoal) { GoalScreen() }
-            .navigationDestination(item: $openDay) { DayView(day: $0) }
         }
         .tint(.brandCyan)
     }
 
     // MARK: - the day, named and numbered
 
-    /// "Wednesday, Nov 11 · Week 5", and the way back to the week itself.
+    /// "Wednesday, Nov 11 · Week 5".
     ///
     /// The week number is counted from the day she signed up, not from the
     /// first of January: the only week one she cares about is hers.
+    ///
+    /// There used to be a Change link on the right, into the week. The
+    /// profile edits the week too, and a week is changed about once a month,
+    /// so it was a button for a rare job sitting on the screen for the daily
+    /// one. December testing, 2026-12-04.
     private var dayLine: some View {
-        HStack(alignment: .firstTextBaseline) {
-            SectionLabel(text: stamp)
-            Spacer()
-            if profiles.profile?.weekChosen == true {
-                Button("Change") { buildingWeek = true }
-                    .font(.captionText)
-                    .foregroundStyle(.brandCyan)
-                    .accessibilityIdentifier("change-week")
-            }
-        }
+        SectionLabel(text: stamp)
     }
 
     private var stamp: String {
@@ -450,45 +447,40 @@ struct TodayView: View {
 
     /// Slim on purpose. The goal is why today matters, not what today is, so
     /// it gets one line, one number and a bar six points tall.
+    ///
+    /// To read, not to tap, since December testing. It is set and changed on
+    /// Progress, which is where the Set a goal offer lives now too.
     @ViewBuilder private var goalBlock: some View {
         if let goal = profiles.profile?.goal {
-            GoalRow(goal: goal, history: store.sessions.map(\.asTrainingSession)) {
-                settingGoal = true
-            }
-        } else if !store.sessions.isEmpty {
-            // not offered on day one: a goal set before a single logged set
-            // is a number picked out of the air
-            GoalOffer { settingGoal = true }
+            GoalRow(goal: goal, history: store.sessions.map(\.asTrainingSession))
         }
     }
 
     /// The last day she trained, named. It is the shortest honest answer to
     /// "am I actually doing this", and it is the one thing the phone knew and
     /// never said.
+    ///
+    /// A line to read since December testing, not a row that opens the day.
+    /// Progress opens every day she trained from the month grid, and one
+    /// fewer thing to tap on Today was the point of the change.
     @ViewBuilder private var lastTimeBlock: some View {
         if let last = previous {
-            Button { openDay = last.date } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: "Last time · \(stamp(last.date))")
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(last.label)
-                            .font(.head)
-                            .foregroundStyle(.fg)
-                        Spacer()
-                        if let best = bestSet(last) {
-                            Text(best)
-                                .font(.bodyText)
-                                .foregroundStyle(.dim)
-                                .monospacedDigit()
-                        }
-                        Image(systemName: "chevron.right")
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Last time · \(stamp(last.date))")
+                HStack(alignment: .firstTextBaseline) {
+                    Text(last.label)
+                        .font(.head)
+                        .foregroundStyle(.fg)
+                    Spacer()
+                    if let best = bestSet(last) {
+                        Text(best)
+                            .font(.bodyText)
                             .foregroundStyle(.dim)
-                            .padding(.leading, 8)
+                            .monospacedDigit()
                     }
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("last-time")
         }
     }

@@ -41,16 +41,22 @@ complaint it answers is that the screen was bland, which it was because it was
 underfed: a date, a day name, two lifts, two buttons, seven circles and a bull,
 with the bottom half of the phone empty
 
+then **trimmed in december**, after testing. a tester opens the app for one of
+two things, logging a session or checking his progress, and Today had six
+things to tap for those two jobs. the evidence stayed and stopped asking to be
+tapped: the goal and the last day she trained are text now, and the places
+that change them are Progress and the profile, where they already were
+
 - **before you have agreed to a week** the headline is "Your first workout" and the one action is a quick workout, with the words `No plan needed. Pick a lift, log it, pick the next one.` under it. this is the 2023 interview finding, confirmed in the 2026 walkthroughs: people log a workout before they will set anything up. the week is one tap away on the empty lifts card and nowhere else
 - **after** it is the day's plan and a Start workout button, and the quick workout drops to a ghost
 - **the day is re-read at midnight and on every return to the app**, because `Date.now` is not observable: a phone left on the counter overnight would otherwise open on yesterday, offering a workout on a rest day
 - **on a day she did not pick** it is a rest day: the sleeping bull, `Rest is part of the training.` under the headline, no lifts card, and Train anyway as a ghost. a day off is not a locked door, it just does not get the orange button. before this the app named a workout every day of the week, which the launch screen would have contradicted one tap earlier
 - **once today is logged** there is no orange action at all. inventing "log another set" for somebody who has already finished argues against the app's own point, which is that turning up was the job
 - **this week** is seven circles under the action: filled for a day you showed up, ringed for today, outlined for a planned day still to come, quiet for a planned day already gone. absence, not failure. a workout you walked out of after two sets still counts, one opened and left empty does not
-- **the date line** reads `WEDNESDAY, NOV 11 · WEEK 5`, counted from the day she signed up rather than from January, with `Change` on the right into the week
+- **the date line** reads `WEDNESDAY, NOV 11 · WEEK 5`, counted from the day she signed up rather than from January. `Change` used to sit on the right, into the week. the profile changes the week too, and a week is changed about once a month, so it was a button for a rare job on the screen for the daily one
 - **one card** holds the workout: every lift with the weight she will actually put on the bar (`3 × 8 · 147.5 lb`), and Start workout inside the same box. they used to be two blocks with a gap, which read as a list and then an unrelated orange button. the weight is the reason to read the plan at all
-- **your goal** is one line, one percentage and a bar six points tall, under the week. `Set a goal` stands in its place until there is one, and it is not offered on day one, since a goal set before a single logged set is a number picked out of the air
-- **last time** names the last day she trained and her best set on it. the shortest honest answer to "am i actually doing this", and the one thing the phone knew and never said
+- **your goal** is one line, one percentage and a bar six points tall, under the week. it is read here and set on Progress: `Set a goal` stood in its place on Today until december, which made a screen about today ask about eight weeks from now
+- **last time** names the last day she trained and her best set on it. the shortest honest answer to "am i actually doing this", and the one thing the phone knew and never said. it was a row that opened the day until december. it is a line to read now, and Progress opens every day she trained
 - **today's lifts** used to sit directly under the day's name, because what you are about to lift belongs under the headline that names it. on the first run that card is the offer to build a week instead, and it stays at the bottom there: with no plan yet, the reason comes first and the plan is the thing at the end
 - **the bull** is on the home screen every day, not only the first: a welcome under the headline on the first run, and at the end of the screen once there is a plan to read first. he is quiet, with nothing to say, and he is not there on a day already logged, where the finished card has him cheering
 - **you work out because** is not on this screen any more. it moved to the launch screen, under whether today is a workout day or a rest day, and it is changed from the profile. the dim line under the headline is now only the greeting on the day she signed up
@@ -85,7 +91,7 @@ the web has two more tabs. the month lives inside Progress here rather than on a
 
 ## the week, agreed rather than assigned
 
-seven days to tap, opening on the three onboarding placed for her, so the quickest honest answer is one tap on Save. `Schedule.hasBackToBack` names the tradeoff out loud rather than refusing the choice. offered from the empty lifts card on the first run, from `Change` on the home screen, and from the profile forever after, because people's weeks change
+seven days to tap, opening on the three onboarding placed for her, so the quickest honest answer is one tap on Save. `Schedule.hasBackToBack` names the tradeoff out loud rather than refusing the choice. offered from the empty lifts card on the first run, and from the profile forever after, because people's weeks change
 
 under the circles the week now says **what each day is**, which is the half of a
 week the circles never showed. `Split.labels` in the package names them, the
@@ -108,7 +114,7 @@ anything else on it is another chance to put the whole thing off
 - **how far along it reads is measured from where she started**, and the starting weight is written down the day she sets it rather than worked out again later. somebody who opened at 100 lb, is at 150 now and sets a 200 lb goal should open at 0%, not at 50%: a goal that congratulates her for last year is not a goal
 - a target is suggested about a tenth above her best, rounded onto plates she owns, rather than a round 200
 - bodyweight and held lifts are kept out of the picker. "200 lb plank" is not a sentence
-- it reads the same on Today (one line and a bar) and on Progress (the same row with the distance under it). a goal that reads one way in one place is two goals
+- it is set and changed on Progress. it reads the same on Today (one line and a bar, to read) and on Progress (the same row with the distance under it). a goal that reads one way in one place is two goals
 
 ## the record, and the day behind it
 
@@ -119,7 +125,7 @@ not a thing you can tap. the month grid is the same argument at a size a thumb
 can hit, and every day she trained on opens
 
 - **one attendance picture, not two.** the month grid pages back a month at a time and never forward, because there is nothing in next month to look at. the tile above it still means this month however far back the grid has been paged
-- **a trained day opens that day.** `DayView` is a receipt: every session on it, what time it started, how long it ran or that she left it open, and the sets per lift. the last time row on Today opens the same screen, so the home screen's "last time" is a door rather than a label
+- **a trained day opens that day.** `DayView` is a receipt: every session on it, what time it started, how long it ran or that she left it open, and the sets per lift.
 - **the headline is a fact about her, when there is one.** `Insight.reliableWeekday` stays quiet under six days of history or three on the same weekday, because two Wednesdays is a coincidence and an app that calls it a pattern is the kind that congratulates you for one jog. once it is real it takes the headline and the counts go back to being counts
 - **days, not sessions.** two workouts on one Wednesday is one Wednesday she turned up on
 - **comebacks are counted, and the reason is said once.** coming back after a real break is the harder skill and nothing else in the category counts it. a comeback is two or more workouts she meant to do and did not, read against the week she agreed to rather than a fixed number of days: once a week is two weeks away and back on the third, three times a week is a week off, six times a week is four days. the web counts any gap of seven days or more, which calls somebody who trains every sunday, on schedule, never missing, a comeback every single week. three days a week happens to land on that same seven day threshold, so the parity fixture is still checked there and the divergence is pinned in ComebackTests. it is her cadence that is read, never which weekdays she picked, so somebody on a three day week who only manages two is under-training rather than coming back. agreed to, not suggested: onboarding writes three days in before she picks any, and reading those would hold her to a week she never chose. the week she keeps now judges all of her history, so changing it re-reads every old gap. that is the decision: people get busier and goals change, and somebody who has come down from six days a week to two has a different idea of what a break is

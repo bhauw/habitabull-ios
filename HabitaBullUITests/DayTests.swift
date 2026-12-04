@@ -2,8 +2,12 @@
 // the month, and the day behind it.
 //
 // The grid used to be a picture of her attendance with nothing behind it:
-// twelve squares she could count but not open. These tests drive the two ways
-// in, the grid and the last time row, and the way back through the months.
+// twelve squares she could count but not open. These tests drive the way in,
+// the grid, and the way back through the months, and check the last time line
+// on Today names her real best set.
+//
+// The last time line was a second way in until December testing, when it
+// became text to read: Today had too many things to tap.
 
 import XCTest
 
@@ -25,18 +29,6 @@ final class DayTests: XCTestCase {
         add(shot)
     }
 
-    func testTheLastTimeRowOpensThatDay() {
-        let row = app.buttons["last-time"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
-
-        XCTAssertTrue(app.staticTexts["THAT DAY"].waitForExistence(timeout: 5),
-                      "the last time row led nowhere")
-        XCTAssertTrue(app.staticTexts["Leg day"].exists)
-        XCTAssertTrue(app.staticTexts["Back Squat"].exists)
-        still("40-a-day-read-back")
-    }
-
     /// The home screen and the day it links to name the same best set.
     ///
     /// Three screens read one session and each names her best set of it. At
@@ -50,7 +42,7 @@ final class DayTests: XCTestCase {
                                "-uitest-tie", "-uitest-hold-beats"]
         app.launch()
 
-        let row = app.buttons["last-time"]
+        let row = app.descendants(matching: .any)["last-time"]
         XCTAssertTrue(row.waitForExistence(timeout: 20), "no last time row to read")
         // the whole row is one label, so the set has to be read out of it
         // rather than looked for as a line of its own.
@@ -61,13 +53,6 @@ final class DayTests: XCTestCase {
                        "the home screen named the lighter effort of two at one weight: "
                        + "\(row.label)")
 
-        row.tap()
-        XCTAssertTrue(app.staticTexts["THAT DAY"].waitForExistence(timeout: 5),
-                      "the last time row led nowhere")
-        let onTheDay = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS '135 lb \u{00D7} 8'")).firstMatch
-        XCTAssertTrue(onTheDay.waitForExistence(timeout: 5),
-                      "the day the home row links to names a different best set")
         still("41-one-best-set-two-screens")
     }
 
@@ -158,7 +143,7 @@ final class DayTests: XCTestCase {
                                "-uitest-tie", "-uitest-hold-beats"]
         app.launch()
 
-        let row = app.buttons["last-time"]
+        let row = app.descendants(matching: .any)["last-time"]
         XCTAssertTrue(row.waitForExistence(timeout: 20), "no last time row to read")
         XCTAssertTrue(row.label.contains("Back Squat"),
                       "the home screen named something other than the heaviest thing she "
