@@ -109,7 +109,7 @@ struct TodayView: View {
                             mascot.padding(.top, 20)
                             action.padding(.top, 20)
                         }
-                        progressCard.padding(.top, 30)
+                        progressCard(goalGlance).padding(.top, 30)
                             // clear of the raised circle in the bar below it
                             .padding(.bottom, 20)
                     }
@@ -453,17 +453,17 @@ struct TodayView: View {
     /// opens the same day the last time row did, so they went rather than
     /// moved. On the first run there is no record to open yet, so the plain
     /// week stays.
-    private var progressCard: some View {
+    private func progressCard(_ goal: GoalGlance?) -> some View {
         Button { place = .progress } label: {
             VStack(alignment: .leading, spacing: 14) {
                 weekHeader
                 circles(size: 34)
-                if let goal = profiles.profile?.goal {
+                if let goal {
                     goalBar(goal).padding(.top, 2)
                 }
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline) { goalWords; Spacer(); onward }
-                    VStack(alignment: .leading, spacing: 6) { goalWords; onward }
+                    HStack(alignment: .firstTextBaseline) { goalWords(goal); Spacer(); onward }
+                    VStack(alignment: .leading, spacing: 6) { goalWords(goal); onward }
                 }
             }
             .padding(16)
@@ -472,38 +472,55 @@ struct TodayView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(strippedForVoice + spokenGoal)
+        .accessibilityLabel(strippedForVoice + spoken(goal))
         .accessibilityHint("Opens Progress")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("progress-card")
     }
 
-    private var history: [TrainingSession] { store.sessions.map(\.asTrainingSession) }
+    /// The goal as the card shows it, worked out once.
+    ///
+    /// Reading the history copies every session and every set in it, so the
+    /// bar, the words and the spoken label share one reading rather than
+    /// asking for their own. The arithmetic is the goal row's on Progress, so
+    /// the two screens cannot disagree about how far along she is.
+    private struct GoalGlance {
+        let name: String
+        let target: String
+        let share: Int
+        let met: Bool
+    }
 
-    /// The same arithmetic as the goal row on Progress, so the two cannot
-    /// disagree about how far along she is.
-    private func goalBar(_ goal: Goal) -> some View {
-        let met = Goals.met(history, goal)
-        let share = Goals.progress(history, goal)
-        return Capsule()
+    private var goalGlance: GoalGlance? {
+        guard let goal = profiles.profile?.goal else { return nil }
+        let past = store.sessions.map(\.asTrainingSession)
+        return GoalGlance(
+            name: ExerciseLibrary.find(goal.exerciseId)?.name
+                ?? LoggedExercise(exerciseId: goal.exerciseId, sets: []).name,
+            target: goal.targetWeight.formatted(),
+            share: Goals.progress(past, goal),
+            met: Goals.met(past, goal))
+    }
+
+    private func goalBar(_ goal: GoalGlance) -> some View {
+        Capsule()
             .fill(.raise)
             .frame(height: 6)
             .overlay(alignment: .leading) {
                 GeometryReader { space in
                     Capsule()
-                        .fill(met ? Color.done : .brandCyan)
-                        .frame(width: space.size.width * Double(share) / 100)
+                        .fill(goal.met ? Color.done : .brandCyan)
+                        .frame(width: space.size.width * Double(goal.share) / 100)
                 }
             }
     }
 
-    @ViewBuilder private var goalWords: some View {
-        if let goal = profiles.profile?.goal {
-            let met = Goals.met(history, goal)
-            let share = Text(met ? "Done" : "\(Goals.progress(history, goal))%")
+    @ViewBuilder private func goalWords(_ goal: GoalGlance?) -> some View {
+        if let goal {
+            let share = Text(goal.met ? "Done" : "\(goal.share)%")
                 .font(.head)
-                .foregroundStyle(met ? Color.done : .brandCyan)
-            Text("\(goalName(goal)) \(goal.targetWeight.formatted()) lb · \(share)")
+                .foregroundStyle(goal.met ? Color.done : .brandCyan)
+            Text("\(goal.name) \(goal.target) lb · \(share)")
                 .font(.bodyText)
                 .foregroundStyle(.dim)
                 .monospacedDigit()
@@ -519,15 +536,10 @@ struct TodayView: View {
         .foregroundStyle(.dim)
     }
 
-    private var spokenGoal: String {
-        guard let goal = profiles.profile?.goal else { return "" }
-        let how = Goals.met(history, goal) ? "done" : "\(Goals.progress(history, goal)) percent of the way"
-        return " Goal: \(goalName(goal)) at \(goal.targetWeight.formatted()) pounds, \(how)."
-    }
-
-    private func goalName(_ goal: Goal) -> String {
-        ExerciseLibrary.find(goal.exerciseId)?.name
-            ?? LoggedExercise(exerciseId: goal.exerciseId, sets: []).name
+    private func spoken(_ goal: GoalGlance?) -> String {
+        guard let goal else { return "" }
+        let how = goal.met ? "done" : "\(goal.share) percent of the way"
+        return " Goal: \(goal.name) at \(goal.target) pounds, \(how)."
     }
 
     // MARK: - the offer to build a week
