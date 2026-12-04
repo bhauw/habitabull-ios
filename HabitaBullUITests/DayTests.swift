@@ -2,8 +2,15 @@
 // the month, and the day behind it.
 //
 // The grid used to be a picture of her attendance with nothing behind it:
-// twelve squares she could count but not open. These tests drive the two ways
-// in, the grid and the last time row, and the way back through the months.
+// twelve squares she could count but not open. These tests drive the way in,
+// the grid, and the way back through the months.
+//
+// There used to be a second way in, the last time row on Today, with three
+// tests about it: that it opened the day, and that the best set it named was
+// the one the day named (ties, and assisted machines whose counterweight is
+// not a heavier lift). December testing took that row off Today, since
+// Progress already opens every day she trained, and the tests went with the
+// row they were checking.
 
 import XCTest
 
@@ -23,52 +30,6 @@ final class DayTests: XCTestCase {
         shot.name = named
         shot.lifetime = .keepAlways
         add(shot)
-    }
-
-    func testTheLastTimeRowOpensThatDay() {
-        let row = app.buttons["last-time"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
-
-        XCTAssertTrue(app.staticTexts["THAT DAY"].waitForExistence(timeout: 5),
-                      "the last time row led nowhere")
-        XCTAssertTrue(app.staticTexts["Leg day"].exists)
-        XCTAssertTrue(app.staticTexts["Back Squat"].exists)
-        still("40-a-day-read-back")
-    }
-
-    /// The home screen and the day it links to name the same best set.
-    ///
-    /// Three screens read one session and each names her best set of it. At
-    /// equal weights the day card and the chart take the one with more reps;
-    /// the home screen took whichever it met first, so a day of 135 for 5 and
-    /// then 135 for 8 read as "135 lb x 5" on the home screen and "135 lb x
-    /// 8" one tap later. Found by a codex audit 2026-11-17.
-    func testTheHomeRowAndTheDayNameTheSameBestSet() {
-        app.terminate()
-        app.launchArguments = ["-uitest-skip-opening", "-uitest-reset", "-uitest-onboarded",
-                               "-uitest-tie", "-uitest-hold-beats"]
-        app.launch()
-
-        let row = app.buttons["last-time"]
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "no last time row to read")
-        // the whole row is one label, so the set has to be read out of it
-        // rather than looked for as a line of its own.
-        XCTAssertTrue(row.label.contains("135 lb \u{00D7} 8"),
-                      "the home screen named a set that is not her best one: the row said "
-                      + "\(row.label)")
-        XCTAssertFalse(row.label.contains("135 lb \u{00D7} 5"),
-                       "the home screen named the lighter effort of two at one weight: "
-                       + "\(row.label)")
-
-        row.tap()
-        XCTAssertTrue(app.staticTexts["THAT DAY"].waitForExistence(timeout: 5),
-                      "the last time row led nowhere")
-        let onTheDay = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS '135 lb \u{00D7} 8'")).firstMatch
-        XCTAssertTrue(onTheDay.waitForExistence(timeout: 5),
-                      "the day the home row links to names a different best set")
-        still("41-one-best-set-two-screens")
     }
 
     func testADayOnTheGridOpensTheSameScreen() {
@@ -143,27 +104,5 @@ final class DayTests: XCTestCase {
         app.buttons["month-forward"].tap()
         XCTAssertEqual(heading.label, thisMonth, "coming forward again landed somewhere else")
         XCTAssertFalse(app.buttons["month-forward"].isEnabled)
-    }
-
-    /// A machine's help is not her best set.
-    ///
-    /// On an assisted lift the weight is counterweight: the bigger it is, the
-    /// less she lifted. The home row ranked every logged set by weight alone,
-    /// so 185 lb of help beat a 135 lb squat and the one line the screen has
-    /// for the day named the easiest thing in it.
-    /// Found by a codex audit 2026-11-17.
-    func testTheHomeRowDoesNotCallAMachinesHelpHerBestSet() {
-        app.terminate()
-        app.launchArguments = ["-uitest-skip-opening", "-uitest-reset", "-uitest-onboarded",
-                               "-uitest-tie", "-uitest-hold-beats"]
-        app.launch()
-
-        let row = app.buttons["last-time"]
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "no last time row to read")
-        XCTAssertTrue(row.label.contains("Back Squat"),
-                      "the home screen named something other than the heaviest thing she "
-                      + "actually lifted: \(row.label)")
-        XCTAssertFalse(row.label.contains("Assisted"),
-                       "185 lb of counterweight is being read as a 185 lb lift: \(row.label)")
     }
 }
