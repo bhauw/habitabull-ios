@@ -157,6 +157,26 @@ still open, both inherited from the web app and worth deciding rather than keepi
 - a hold and a cardio block want a **timer** that runs while you do them, not a stepper you type into. that is a feature slice, after the planner
 - **cardio never progresses on its own.** it keeps the incline you set and leaves the time to you. every other lift climbs when you clear it
 
+## testing
+
+people tested it over break. names left out on purpose, this repo is public
+
+**tester 1: 21, lifts, also plays basketball**
+
+- **the home screen has too many buttons.** when he opens the app he is doing one of two things: logging a gym session or checking his progress. everything else on Today was in the way of those two
+- **he went looking for a basketball part.** there isn't one and there won't be: it is a habit app for lifting, not a sports tracker. read as a framing problem, not a feature request, because nothing on the first screen said lifting. "HabitaBull" says habit and bull
+
+**what changed because of it**
+
+- **Today was cut down to the two jobs.** see "the home screen" above for what went and where each thing lives now. three layouts were mocked side by side first, and i picked this one
+- **the first screen says what the app is for**: `A lifting log for the gym habit.` under the name, before it asks anything. wording only. `OnboardingTests` checks it is there
+- no new features. my plan said no new features after dec 1, only fixes from testing, and these are the fixes
+
+**still open**
+
+- **nobody who doesn't already go to the gym has tested it yet**, and that is who a habit app is for. everyone so far already lifts. a friend who is just starting is next, and the part to watch is the first run: three questions, "Your first workout", then a quick workout with no plan
+- **the 2023 interviews are still the only beginners in the research.** six in person, three groups (used an app and stopped, using one now, never used one). the habit findings in this app come from them, not from this round
+
 ## running it
 
 - open `HabitaBull.xcodeproj` in xcode and run on any iphone simulator, or on a phone
@@ -210,7 +230,7 @@ xcodebuild archive -scheme HabitaBull -destination 'generic/platform=iOS' \
 
 ## plan
 
-- real gym test, then fix what it finds, and get someone else testing it (by dec 4)
+- ~~real gym test, then fix what it finds~~ done, see testing. still to do: a tester who doesn't already go to the gym
 - the planner, the calendar and the progress lines are in. photos are what the App Store version still adds
 
 ## sources / AI assistance
