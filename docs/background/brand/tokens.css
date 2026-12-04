@@ -1,0 +1,123 @@
+/*
+  HabitaBull Lifting — design tokens
+  Merged 2026-09-03. Values are measured, not estimated.
+
+  Structure, radius/motion/layout/mascot scales: carried forward from the
+  earlier pass in this folder (preserved in _prior-session/).
+  Changed here: the two action colours, and a type scale.
+
+  Why the colours changed. The shipped accents were #F97316 and #22C55E —
+  Tailwind v3's stock orange-500 and green-500. Measured in OKLCH they sit at
+  chroma 0.187 and 0.192 against the brand cyan's 0.043: about 4.5x. The three
+  are already matched in lightness (74.5 / 70.5 / 72.3%), which is why the
+  palette works at all — but the chroma gap is why the orange reads as
+  imported rather than chosen. The replacements sit at 0.100-0.118, roughly
+  2.5x the cyan, so the set reads as one pigment family.
+
+  Paste into app/globals.css inside @theme inline.
+*/
+
+:root {
+  /* ── Ground ladder ─────────────────────────────────────────────────────
+     Depth is expressed by climbing this, never by a shadow. There are no
+     shadows inside the app; the one in the product is the desktop device
+     frame, which separates the phone from the page behind it.            */
+  --color-deep:        #0E1013;  /* wells the eye falls into: timer centre */
+  --color-ground:      #16181D;  /* the app field */
+  --color-card:        #1F232B;  /* raised once: cards, rows, panels */
+  --color-raise:       #2A2F39;  /* raised twice: steppers, chips, tracks */
+
+  /* ── Lines ──────────────────────────────────────────────────────────────
+     Two, and the distinction is not cosmetic. Quote a contrast figure with
+     the surface it was measured against or it is not a figure.            */
+  --color-line:        #333A45;  /* decorative hairline. 1.55:1 on ground */
+  --color-line-strong: #6A788F;  /* control boundary. 3.97 / 3.52 / 3.00 */
+
+  /* ── Text ───────────────────────────────────────────────────────────── */
+  --color-fg:          #F4F6F7;  /* 16.38:1 on ground, 14.53 on card */
+  --color-dim:         #9AA3AE;  /* 6.95:1 on ground,  6.17 on card */
+
+  /* ── Brand ──────────────────────────────────────────────────────────────
+     action is the one action per screen and never two. cyan is brand memory
+     and secondary action. done means done, and only done. Nothing is red for
+     anything a person did or didn't do: a missed day is an absence.
+
+     action is a FILL, not a text colour. On raise it measures 4.45:1, which
+     is under body AA — if it ever needs to be text, it goes on ground or
+     card only.                                                            */
+  --color-action:       #D57E5C;  /* ink on it: 5.89:1  · itself on ground 5.89 */
+  --color-action-press: #C27151;  /* ink on it: 4.88:1  — pressed/held state */
+  --color-cyan:         #8EB4BD;  /* 7.96:1 on ground, 7.06 on card */
+  --color-cyan-soft:    #C1D4D9;
+  --color-done:         #6BB88D;  /* 7.50:1 on ground, 6.65 on card */
+
+  /* System faults only — a failed save, a sync error, a malformed import.
+     Never user behaviour. Kept in the oxide family so it belongs to the set
+     rather than arriving as a browser-default red. 5.64 ground / 5.00 card;
+     on raise it is 4.26, so not body text there.                          */
+  --color-fault:        #D9746D;
+
+  /* The mark's own colour, sampled from the mascot's horns. 8.75:1 on
+     ground. NEVER on action — that pair is 1.49:1.                        */
+  --color-horn:         #B8B898;
+
+  /* ── Type ───────────────────────────────────────────────────────────────
+     Nine steps, down from nineteen ad-hoc pixel values. The scale is built
+     around what was already load-bearing rather than imposed on top: 15 and
+     17 carried 206 of ~290 call sites and are untouched. The rest collapse
+     the one-off neighbours that were doing one job with three values
+     (12/13/14, 19/20/22, 24/26, 30/34, 40/42/44, 52/54/56).               */
+  --font-display: var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-body:    var(--font-barlow), system-ui, sans-serif;
+
+  --text-micro:    11px;  /* .label eyebrows, all-caps, 0.1em tracking */
+  --text-caption:  13px;  /* was 12/13/14 — meta, small buttons, legends */
+  --text-body:     15px;  /* the default. 137 call sites, unchanged */
+  --text-emphasis: 17px;  /* primary button, list emphasis. 69 sites */
+  --text-head:     20px;  /* was 19/20/22 — section heads */
+  --text-title:    26px;  /* was 24/26 — card titles */
+  --text-display:  32px;  /* was 30/34 — screen headlines */
+  --text-figure:   44px;  /* was 40/42/44 — the counted thing */
+  --text-hero:     56px;  /* was 52/54/56 — timer, PR, welcome wordmark */
+
+  /* ── Radius ─────────────────────────────────────────────────────────────
+     Four. The app had ten, seven of which were one-offs.                  */
+  --radius-tick:   5px;    /* consistency-grid cells */
+  --radius-card:  16px;    /* cards, rows, panels  (rounded-2xl) */
+  --radius-inner: 12px;    /* nested wells inside a card (rounded-xl) */
+  --radius-pill:  999px;   /* every button, every chip */
+  --radius-device: 44px;   /* the desktop device frame only */
+
+  /* ── Motion ─────────────────────────────────────────────────────────────
+     One curve, four durations. Transform and opacity only — that includes
+     progress bars, which scale rather than animating width. Anything that
+     answers a tap gets `quick`; nothing animates on its own.              */
+  --ease: cubic-bezier(0.25, 1, 0.5, 1);   /* ease-out-quart */
+  --dur-instant:    90ms;   /* state flips that must not feel laggy */
+  --dur-quick:     150ms;   /* the default: hover, press, colour change */
+  --dur-standard:  220ms;   /* something arriving or leaving */
+  --dur-deliberate:300ms;   /* a bar filling, a number climbing */
+
+  /* ── Layout ─────────────────────────────────────────────────────────── */
+  --tap-min:      44px;   /* enforced floor, both axes */
+  --tap-primary:  56px;   /* steppers and every primary action */
+  --page-x:       24px;
+  --card-p:       18px;
+  --gap:          10px;
+  --section:      32px;
+  --breakpoint-desk: 460px;  /* not a layout breakpoint: the device frame */
+
+  /* ── Mascot ─────────────────────────────────────────────────────────────
+     Named for the job, not the pixels. Ratio 531/634 = 0.8375.           */
+  --bull-inline:    72px;  /* beside her reason */
+  --bull-speak:     96px;  /* next to a bubble carrying the words */
+  --bull-companion:120px;  /* carrying an empty state alone */
+  --bull-hero:     152px;  /* Welcome, and a personal record */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms; --dur-quick: 0ms;
+    --dur-standard: 0ms; --dur-deliberate: 0ms;
+  }
+}

@@ -18,6 +18,30 @@ Written 2026-12-03 by Lucy's Claude for Braxton's Claude. Read this whole file, 
 
 The plan she committed to (in `molab-2026-ima-wl3512-lab/Week10/README.md`): no new features after Dec 1, only fixes from testing. The home screen change below is a fix that came from testing, so it's in scope. Don't add anything else.
 
+## where it came from (2023 research, settled, don't relitigate)
+
+HabitaBull started as Lucy's NYU IMA UX Studio project in **Fall 2023**. Problem: about 90% of people quit fitness goals within three months, and gym apps don't help with goal setting or habit building. Core thesis: **habit infrastructure is the product.** Retention is the problem, not workout programming.
+
+Research: a competitive audit of 6 fitness apps; a cross-industry study of sobriety apps (I Am Sober's CBT motivation loops); 6 Atomic Habits principles turned into features (identify, schedule, flex, set a goal, repeat, reward); and **6 in-person interviews in Vancouver** across three cohorts (formerly used / currently active / never used an app). Three archetypes came out of it: the Competitor (beating people), the Organizer (structure and tracking), and the Self-Disciplinarian (personal standards). All three hit the same friction.
+
+- **Wanted:** simple interfaces usable mid-workout · progress visible over time, not just today · a community/accountability layer · workouts that adapt to level and equipment
+- **Pushed them out:** logging too slow mid-set · generic routines · no beginner guidance on form, pacing, rest · ads, paywalls, unrelated features
+- **Settled findings:** (1) **log first, goals later**: the 2023 prototype opened on goal-setting and tested badly, which is why onboarding doesn't ask for a week; (2) logging must survive mid-set, a few seconds with one thumb; (3) progress over time; (4) adapts to level/equipment; (5) community needs accounts, not in v1; (6) no ads, paywalls or generic routines
+- **2023 design:** six "How might we" questions, two user flows (custom routine; auto-generate from equipment + muscles + time), lo-fi screens (account setup, routine builder, auto-generate, streak calendar + photo album, leaderboard, exercise tutorial)
+- **Mascot:** a grinning grey bull, strong, a bit stubborn, on your side. He does real UX work (skipping feels like letting him down); he's not decoration. Tagline: *Unleash Your Inner Bull, Your Habit-Building Fitness Partner.*
+- **Tone:** encouraging, not a cheerleader. Short, second person. Never streak-shaming, guilt, "crush it", "beast mode", "no excuses", stacked exclamation marks. Rest days read as absence, not failure.
+- **Anti-references:** neon-on-black fitness SaaS, Nike Training Club / Strava polish with no personality, light-mode telehealth, Duolingo-style guilt gamification.
+- **Principles:** the habit loop outranks every feature; usable fully offline with zero AI; deterministic rules pick every number (a language model never chooses sets, reps or load); speed is a design value, and logging is the product.
+
+This fits the Dec 2026 tester: he wants to open the app and log or check progress, which is findings 1–3.
+
+### background files
+
+- **In this repo, `docs/background/`** (public, names removed): `PRODUCT.md` (the brief above in full), `DESIGN.md` (the web design system: colours, type, components, do's/don'ts), `DESIGN-2023-light-teal.md` (the original 2023 look), `SWIFT-READINESS.md` (the native port plan), a competitive analysis, a return-journey spec review, a visual hierarchy audit, `ux-tests/` (Sept 2026 web retest, longitudinal test, audit), and `brand/` (brand guide, tokens, mark, app icon, mascot system).
+- **Private zip from Lucy, `habitabull-private-for-braxton.zip`** (do NOT commit any of it; it names real interviewees and has her email): the 2023 research deck (`gym app.pdf`, 40 pages), the recruiter deck (`HabitaBull_Lifting_Deck.pdf`), the 2023 lo-fi and final screens and demo video, the 2026 web redesign screens, the brand folder, and the two trailer mp4s.
+- **In the app already:** mascot PNGs (`mascot`, `-cheer`, `-confused`, `-rest`, `-show`, `tab-bull`), the app icon, and the Barlow fonts (OFL, `licenses/`).
+- The web app for reference: [habitabull.vercel.app](https://habitabull.vercel.app), repo `wl3512-lab/habitabull-lifting`. Her portfolio case study: lucyliu.xyz/habitabull.html.
+
 ## where things are
 
 - **This repo:** `wl3512-lab/habitabull-ios` (public). On Lucy's Mac: `~/Desktop/Portfolio Documentation/2026/Fall 2026 - NYU/molab/habitabull-ios`
