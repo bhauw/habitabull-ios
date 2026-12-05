@@ -174,7 +174,7 @@ people tested it over break. names left out on purpose, this repo is public
 
 **what changed because of it**
 
-- **Today was cut down to the two jobs.** see "the home screen" above for what went and where each thing lives now. three layouts were mocked side by side first, and i picked this one
+- **Today was cut down to the two jobs.** see "the home screen" above for what went and where each thing lives now. three layouts (a, b and c) were built and compared side by side first. this is option c
 - **the first screen says what the app is for**: `A lifting log for the gym habit.` under the name, before it asks anything. wording only. `OnboardingTests` checks it is there
 - no new features. my plan said no new features after dec 1, only fixes from testing, and these are the fixes
 
